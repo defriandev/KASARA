@@ -1,11 +1,25 @@
 import { createContext, useContext, useEffect, useState } from 'react';
 import { MIN_PASSWORD_LENGTH } from '../lib/constants.js';
+import { mapAuthError } from '../lib/errors.js';
 import { isSupabaseConfigured, supabase } from '../lib/supabase.js';
 
 const AuthContext = createContext(null);
 
+async function fetchUserProfile(userId) {
+  if (!supabase || !userId) return null;
+  const { data, error } = await supabase
+    .from('profiles')
+    .select('id, email, created_at')
+    .eq('id', userId)
+    .maybeSingle();
+
+  if (error) return null;
+  return data;
+}
+
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
+  const [profile, setProfile] = useState(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -15,17 +29,33 @@ export function AuthProvider({ children }) {
     }
 
     let mounted = true;
-    supabase.auth.getSession().then(({ data, error }) => {
-      if (!mounted) return;
-      if (!error) {
-        setUser(data.session?.user ?? null);
-      }
-      setLoading(false);
-    });
 
-    const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => {
-      if (mounted) {
-        setUser(session?.user ?? null);
+    async function loadSession() {
+      try {
+        const { data, error } = await supabase.auth.getSession();
+        if (!mounted) return;
+        const sessionUser = !error ? data.session?.user ?? null : null;
+        setUser(sessionUser);
+        if (sessionUser) {
+          const userProfile = await fetchUserProfile(sessionUser.id);
+          if (mounted) setProfile(userProfile);
+        }
+      } finally {
+        if (mounted) setLoading(false);
+      }
+    }
+
+    loadSession();
+
+    const { data: listener } = supabase.auth.onAuthStateChange(async (_event, session) => {
+      if (!mounted) return;
+      const nextUser = session?.user ?? null;
+      setUser(nextUser);
+      if (nextUser) {
+        const userProfile = await fetchUserProfile(nextUser.id);
+        if (mounted) setProfile(userProfile);
+      } else {
+        setProfile(null);
       }
     });
 
@@ -45,6 +75,7 @@ export function AuthProvider({ children }) {
     if (!isSupabaseConfigured) {
       const previewUser = { id: 'preview-user', email: cleanEmail };
       setUser(previewUser);
+      setProfile({ id: previewUser.id, email: previewUser.email, created_at: null });
       return { user: previewUser };
     }
 
@@ -52,7 +83,7 @@ export function AuthProvider({ children }) {
       email: cleanEmail,
       password,
     });
-    if (error) throw new Error(error.message);
+    if (error) throw new Error(mapAuthError(error));
     return data;
   }
 
@@ -71,11 +102,15 @@ export function AuthProvider({ children }) {
       };
     }
 
+    const redirectTo =
+      typeof window !== 'undefined' ? window.location.origin : undefined;
+
     const { data, error } = await supabase.auth.signUp({
       email: cleanEmail,
       password,
+      options: redirectTo ? { emailRedirectTo: redirectTo } : undefined,
     });
-    if (error) throw new Error(error.message);
+    if (error) throw new Error(mapAuthError(error));
 
     return {
       user: data.user,
@@ -86,17 +121,19 @@ export function AuthProvider({ children }) {
   async function logout() {
     if (!isSupabaseConfigured) {
       setUser(null);
+      setProfile(null);
       return;
     }
 
     const { error } = await supabase.auth.signOut();
-    if (error) throw new Error(error.message);
+    if (error) throw new Error(mapAuthError(error));
   }
 
   return (
     <AuthContext.Provider
       value={{
         user,
+        profile,
         loading,
         isPreviewMode: !isSupabaseConfigured,
         login,
