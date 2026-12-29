@@ -11,6 +11,9 @@ export const isSupabaseConfigured = Boolean(
     !supabaseAnonKey.includes('your-supabase-anon-key')
 );
 
+export const showPreviewBanner =
+  !isSupabaseConfigured && env.VITE_SHOW_PREVIEW_BANNER === 'true';
+
 export const supabase = isSupabaseConfigured
   ? createClient(supabaseUrl, supabaseAnonKey, {
       auth: {

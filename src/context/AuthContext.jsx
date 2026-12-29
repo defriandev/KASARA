@@ -1,7 +1,7 @@
 import { createContext, useContext, useEffect, useState } from 'react';
 import { MIN_PASSWORD_LENGTH } from '../lib/constants.js';
 import { mapAuthError } from '../lib/errors.js';
-import { isSupabaseConfigured, supabase } from '../lib/supabase.js';
+import { isSupabaseConfigured, showPreviewBanner, supabase } from '../lib/supabase.js';
 
 const AuthContext = createContext(null);
 
@@ -184,6 +184,7 @@ export function AuthProvider({ children }) {
         profile,
         loading,
         isPreviewMode: !isSupabaseConfigured,
+        showPreviewBanner,
         isPasswordRecovery,
         login,
         register,

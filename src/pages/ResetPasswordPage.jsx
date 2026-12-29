@@ -8,7 +8,7 @@ import { triggerErrorShake } from '../lib/motion.js';
 import { validatePasswordUpdate } from '../lib/validators.js';
 
 export function ResetPasswordPage() {
-  const { user, loading, isPreviewMode, updatePassword } = useAuth();
+  const { user, loading, isPreviewMode, showPreviewBanner, updatePassword } = useAuth();
   const navigate = useNavigate();
   const cardRef = useRef(null);
 
@@ -85,7 +85,7 @@ export function ResetPasswordPage() {
             </div>
           ) : (
             <>
-              {isPreviewMode && (
+              {showPreviewBanner && (
                 <div className="alert alert--info" role="status" style={{ marginBottom: 14 }}>
                   <Info size={16} strokeWidth={2} style={{ flexShrink: 0, marginTop: 2 }} aria-hidden="true" />
                   <span>Mode Pratinjau UI: pembaruan password tidak disimpan ke server.</span>

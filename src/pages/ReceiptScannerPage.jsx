@@ -27,7 +27,7 @@ import {
 import { createExpense } from '../services/transactions.js';
 
 export function ReceiptScannerPage() {
-  const { user, isPreviewMode } = useAuth();
+  const { user, isPreviewMode, showPreviewBanner } = useAuth();
   const { setSelectedMonth } = useSelectedMonth();
   const navigate = useNavigate();
   const reviewCardRef = useRef(null);
@@ -201,7 +201,7 @@ export function ReceiptScannerPage() {
         </span>
       </div>
 
-      {isPreviewMode && phase !== 'review' && (
+      {showPreviewBanner && phase !== 'review' && (
         <div className="alert alert--info" role="status">
           <Info size={16} strokeWidth={2} style={{ flexShrink: 0, marginTop: 2 }} aria-hidden="true" />
           <span>

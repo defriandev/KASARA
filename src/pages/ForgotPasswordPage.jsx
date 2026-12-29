@@ -8,7 +8,7 @@ import { triggerErrorShake } from '../lib/motion.js';
 import { validateEmailAddress } from '../lib/validators.js';
 
 export function ForgotPasswordPage() {
-  const { requestPasswordReset, isPreviewMode } = useAuth();
+  const { requestPasswordReset, isPreviewMode, showPreviewBanner } = useAuth();
   const cardRef = useRef(null);
 
   const [email, setEmail] = useState('');
@@ -71,7 +71,7 @@ export function ForgotPasswordPage() {
             <h1 style={{ margin: 0, fontSize: 19, fontWeight: 700 }}>Lupa Password</h1>
           </div>
 
-          {isPreviewMode && (
+          {showPreviewBanner && (
             <div className="alert alert--info" role="status" style={{ marginBottom: 14 }}>
               <Info size={16} strokeWidth={2} style={{ flexShrink: 0, marginTop: 2 }} aria-hidden="true" />
               <span>

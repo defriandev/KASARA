@@ -8,7 +8,7 @@ import { triggerErrorShake } from '../lib/motion.js';
 import { validateAuthCredentials } from '../lib/validators.js';
 
 export function LoginPage() {
-  const { login, isPreviewMode } = useAuth();
+  const { login, showPreviewBanner } = useAuth();
   const navigate = useNavigate();
   const cardRef = useRef(null);
 
@@ -52,7 +52,7 @@ export function LoginPage() {
           </p>
         </div>
 
-        {isPreviewMode && (
+        {showPreviewBanner && (
           <div className="alert alert--info" role="status">
             <Info size={16} strokeWidth={2} style={{ flexShrink: 0, marginTop: 2 }} aria-hidden="true" />
             <span>

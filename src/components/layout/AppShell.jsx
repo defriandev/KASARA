@@ -4,7 +4,7 @@ import { useOnlineStatus } from '../../hooks/useOnlineStatus.js';
 import { BottomNav } from './BottomNav.jsx';
 
 export function AppShell({ children, showNav = true }) {
-  const { isPreviewMode } = useAuth();
+  const { showPreviewBanner } = useAuth();
   const isOnline = useOnlineStatus();
 
   return (
@@ -20,7 +20,7 @@ export function AppShell({ children, showNav = true }) {
           </div>
         )}
 
-        {isPreviewMode && (
+        {showPreviewBanner && (
           <div className="alert alert--info" role="status">
             <Info size={16} strokeWidth={2} style={{ flexShrink: 0, marginTop: 2 }} aria-hidden="true" />
             <span>
