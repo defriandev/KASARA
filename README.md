@@ -14,7 +14,7 @@ Aplikasi **Personal Finance Management** berbasis **Progressive Web App (PWA)** 
 | **Phase 2** | Design & Wireframes | Selesai (Spesifikasi & Wireframe Statis) | [UI_UX_DESIGN.md](docs/UI_UX_DESIGN.md), [kasara-wireframe.html](docs/wireframes/index.html) |
 | **Phase 3** | Frontend (React + PWA) | Selesai (UI, Routing, Kalkulasi & Unit Test; Mode Pratinjau UI) | [src/](src/), [tests/finance.test.js](tests/finance.test.js) |
 | **Phase 4** | Backend (Supabase & RLS) | Kode, Migrasi, RPC & Unit Test siap (menunggu koneksi Supabase live) | [001_initial_schema.sql](supabase/migrations/001_initial_schema.sql), [002_monthly_summary_rpc.sql](supabase/migrations/002_monthly_summary_rpc.sql), [SUPABASE_SETUP.md](docs/SUPABASE_SETUP.md) |
-| **Phase 5** | AI Receipt Scanner | Belum dimulai (menunggu Claude API key) | — |
+| **Phase 5** | AI Receipt Scanner | Edge Function `scan-receipt`, Form Review & Unit Test siap (menunggu Supabase & Claude key) | [scan-receipt/index.ts](supabase/functions/scan-receipt/index.ts), [CLAUDE_SCANNER_SETUP.md](docs/CLAUDE_SCANNER_SETUP.md) |
 | **Phase 6** | PWA & iPhone Safari QA | Belum dimulai | — |
 | **Phase 7** | QA & Deployment | Belum dimulai | — |
 
