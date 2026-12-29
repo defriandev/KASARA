@@ -1,0 +1,1108 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>KASARA — Phase 2 Interactive Wireframes (375px–430px)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --primary: #142D4E;
+      --secondary: #3975D7;
+      --secondary-soft: #EEF4FD;
+      --bg: #F6F8FB;
+      --surface: #FFFFFF;
+      --text-primary: #172638;
+      --text-secondary: #8491A2;
+      --success: #169B62;
+      --success-soft: #E9F7F1;
+      --danger: #DC5353;
+      --danger-soft: #FCEEEE;
+      --warning: #D9822B;
+      --border: #E5EAF0;
+      --shadow-card: 0 2px 10px rgba(20, 45, 78, 0.06);
+      --frame-width: 390px;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      background: #E9EEF5;
+      color: var(--text-primary);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 20px 16px 40px;
+    }
+
+    .tabular { font-variant-numeric: tabular-nums; }
+
+    /* Toolbar kontrol reviewer */
+    .review-bar {
+      width: 100%;
+      max-width: 960px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 14px 16px;
+      margin-bottom: 20px;
+      box-shadow: var(--shadow-card);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .review-top {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .review-title {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--primary);
+    }
+
+    .review-sub {
+      font-size: 12px;
+      color: var(--text-secondary);
+    }
+
+    .pill-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .ctrl-btn {
+      min-height: 36px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text-primary);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+    }
+
+    .ctrl-btn.active {
+      background: var(--primary);
+      color: #FFFFFF;
+      border-color: var(--primary);
+    }
+
+    /* Frame iPhone */
+    .phone-frame {
+      width: var(--frame-width);
+      max-width: 100%;
+      height: 780px;
+      background: var(--bg);
+      border-radius: 36px;
+      border: 8px solid #1C2533;
+      box-shadow: 0 18px 40px rgba(20, 45, 78, 0.22);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      transition: width 0.2s ease;
+    }
+
+    .status-notch {
+      background: var(--surface);
+      padding: 10px 20px 6px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      font-weight: 600;
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+
+    .screen-scroll {
+      flex: 1;
+      overflow-y: auto;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    /* Komponen UI KASARA */
+    .app-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .brand-mark {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 700;
+      font-size: 18px;
+      color: var(--primary);
+      letter-spacing: -0.02em;
+    }
+
+    .brand-badge {
+      width: 30px;
+      height: 30px;
+      border-radius: 9px;
+      background: var(--primary);
+      color: #FFF;
+      display: grid;
+      place-items: center;
+      font-size: 15px;
+      font-weight: 700;
+    }
+
+    .avatar-pill {
+      min-height: 34px;
+      padding: 0 10px;
+      border-radius: 999px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      color: var(--text-secondary);
+      font-weight: 500;
+    }
+
+    .greeting h1 {
+      margin: 0;
+      font-size: 20px;
+      font-weight: 700;
+    }
+
+    .greeting p {
+      margin: 2px 0 0;
+      font-size: 13px;
+      color: var(--text-secondary);
+    }
+
+    .month-selector {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 4px;
+    }
+
+    .icon-btn {
+      min-width: 44px;
+      min-height: 44px;
+      border: none;
+      background: transparent;
+      border-radius: 10px;
+      display: grid;
+      place-items: center;
+      color: var(--text-primary);
+      cursor: pointer;
+    }
+
+    .month-label {
+      font-size: 14px;
+      font-weight: 600;
+    }
+
+    .balance-card {
+      background: var(--primary);
+      color: #FFFFFF;
+      border-radius: 18px;
+      padding: 18px;
+      box-shadow: var(--shadow-card);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .balance-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+    }
+
+    .balance-label {
+      font-size: 12px;
+      opacity: 0.85;
+      font-weight: 500;
+    }
+
+    .balance-amount {
+      font-size: 28px;
+      font-weight: 700;
+      margin-top: 4px;
+      letter-spacing: -0.02em;
+    }
+
+    .balance-amount.negative {
+      color: #FFB4B4;
+    }
+
+    .pct-badge {
+      padding: 5px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      background: rgba(255, 255, 255, 0.14);
+      white-space: nowrap;
+    }
+
+    .pct-badge.danger { background: rgba(220, 83, 83, 0.28); color: #FFD2D2; }
+
+    .progress-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .progress-meta {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11px;
+      opacity: 0.88;
+    }
+
+    .progress-track {
+      height: 8px;
+      background: rgba(255, 255, 255, 0.18);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: #2FD08A;
+      transition: width 0.25s ease;
+    }
+
+    .progress-fill.danger { background: var(--danger); }
+
+    .summary-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 14px;
+      box-shadow: var(--shadow-card);
+    }
+
+    .sum-label {
+      font-size: 12px;
+      color: var(--text-secondary);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 6px;
+    }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+    }
+
+    .sum-val {
+      font-size: 16px;
+      font-weight: 700;
+    }
+
+    .action-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .btn {
+      min-height: 46px;
+      border-radius: 12px;
+      border: 1px solid transparent;
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      cursor: pointer;
+      padding: 0 14px;
+    }
+
+    .btn-primary { background: var(--primary); color: #FFF; }
+    .btn-secondary { background: var(--secondary); color: #FFF; }
+    .btn-soft { background: var(--surface); border-color: var(--border); color: var(--primary); }
+    .btn-danger { background: var(--danger); color: #FFF; }
+
+    .section-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .section-head h2 {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 600;
+    }
+
+    .link-btn {
+      min-height: 44px;
+      display: inline-flex;
+      align-items: center;
+      background: none;
+      border: none;
+      color: var(--secondary);
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      padding: 0 4px;
+    }
+
+    .tx-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .tx-item {
+      min-height: 60px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 10px 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      cursor: pointer;
+    }
+
+    .tx-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .tx-icon {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+      font-weight: 700;
+      font-size: 14px;
+    }
+
+    .tx-icon.in { background: var(--success-soft); color: var(--success); }
+    .tx-icon.out { background: var(--danger-soft); color: var(--danger); }
+
+    .tx-title {
+      font-size: 14px;
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .tx-meta {
+      font-size: 12px;
+      color: var(--text-secondary);
+      margin-top: 2px;
+    }
+
+    .tx-amount {
+      font-size: 14px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .tx-amount.in { color: var(--success); }
+    .tx-amount.out { color: var(--danger); }
+
+    /* Form Controls */
+    .page-header {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .page-header h1 {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 700;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .field label {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+
+    .input {
+      width: 100%;
+      min-height: 46px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      font-family: inherit;
+      font-size: 16px;
+      color: var(--text-primary);
+    }
+
+    .chip-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .cat-chip {
+      min-height: 44px;
+      padding: 8px 14px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--text-primary);
+      cursor: pointer;
+    }
+
+    .cat-chip.selected {
+      background: var(--secondary-soft);
+      border-color: var(--secondary);
+      color: var(--secondary);
+      font-weight: 600;
+    }
+
+    .alert-info {
+      background: var(--secondary-soft);
+      border: 1px solid #C8DDF9;
+      color: var(--primary);
+      border-radius: 12px;
+      padding: 10px 12px;
+      font-size: 12px;
+      line-height: 1.45;
+    }
+
+    .upload-box {
+      border: 2px dashed #C7D4E5;
+      border-radius: 18px;
+      background: var(--surface);
+      padding: 26px 16px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+
+    /* Bottom Navigation */
+    .bottom-nav {
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+      padding: 6px 8px 16px;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      flex-shrink: 0;
+    }
+
+    .nav-item {
+      min-height: 46px;
+      border: none;
+      background: transparent;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      font-family: inherit;
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--text-secondary);
+      cursor: pointer;
+    }
+
+    .nav-item.active {
+      color: var(--primary);
+      font-weight: 700;
+    }
+
+    /* Modal Wireframe */
+    .modal-backdrop {
+      position: absolute;
+      inset: 0;
+      background: rgba(20, 45, 78, 0.45);
+      display: none;
+      align-items: flex-end;
+      padding: 12px;
+      z-index: 20;
+    }
+
+    .modal-backdrop.open { display: flex; }
+
+    .modal-sheet {
+      width: 100%;
+      background: var(--surface);
+      border-radius: 20px;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      box-shadow: 0 -6px 24px rgba(0, 0, 0, 0.16);
+    }
+
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <div class="review-bar">
+    <div class="review-top">
+      <div>
+        <div class="review-title">KASARA — Phase 2 Interactive Wireframes</div>
+        <div class="review-sub">Prototipe statis HTML/CSS untuk validasi alur 8 halaman sebelum implementasi React (Phase 3).</div>
+      </div>
+      <div class="pill-group" aria-label="Viewport Size">
+        <button class="ctrl-btn" onclick="setWidth(375, this)">375px (SE)</button>
+        <button class="ctrl-btn active" onclick="setWidth(390, this)">390px (iPhone)</button>
+        <button class="ctrl-btn" onclick="setWidth(430, this)">430px (Pro Max)</button>
+      </div>
+    </div>
+    <div class="pill-group" aria-label="Screens">
+      <button class="ctrl-btn" data-screen="login" onclick="showScreen('login')">1. Login</button>
+      <button class="ctrl-btn" data-screen="register" onclick="showScreen('register')">2. Register</button>
+      <button class="ctrl-btn active" data-screen="dashboard" onclick="showScreen('dashboard')">3. Dashboard</button>
+      <button class="ctrl-btn" data-screen="add-income" onclick="showScreen('add-income')">4. Add Income</button>
+      <button class="ctrl-btn" data-screen="add-expense" onclick="showScreen('add-expense')">5. Add Expense</button>
+      <button class="ctrl-btn" data-screen="scanner" onclick="showScreen('scanner')">6. AI Scanner</button>
+      <button class="ctrl-btn" data-screen="history" onclick="showScreen('history')">7. History</button>
+      <button class="ctrl-btn" data-screen="settings" onclick="showScreen('settings')">8. Settings</button>
+    </div>
+  </div>
+
+  <div class="phone-frame" id="phoneFrame">
+    <div class="status-notch">
+      <span>23:54</span>
+      <span>KASARA PWA (Standalone)</span>
+      <span>5G</span>
+    </div>
+
+    <!-- 1. LOGIN -->
+    <div class="screen-scroll hidden" id="screen-login">
+      <div style="margin-top: 28px; text-align: center;">
+        <div class="brand-mark" style="justify-content: center; font-size: 24px;">
+          <span class="brand-badge">K</span> KASARA
+        </div>
+        <p style="color: var(--text-secondary); font-size: 13px; margin-top: 6px;">Kelola Keuangan, Kendalikan Masa Depan.</p>
+      </div>
+      <div class="card" style="display: flex; flex-direction: column; gap: 14px; margin-top: 10px;">
+        <h1 style="margin:0; font-size:18px;">Masuk ke Akun</h1>
+        <div class="field">
+          <label>Email</label>
+          <input class="input" type="email" value="defrian@example.com" readonly />
+        </div>
+        <div class="field">
+          <label>Password</label>
+          <input class="input" type="password" value="••••••••" readonly />
+        </div>
+        <button class="btn btn-primary" onclick="showScreen('dashboard')">Masuk</button>
+      </div>
+      <div style="text-align:center; font-size:13px; color: var(--text-secondary);">
+        Belum punya akun? <button class="link-btn" onclick="showScreen('register')">Daftar Sekarang</button>
+      </div>
+    </div>
+
+    <!-- 2. REGISTER -->
+    <div class="screen-scroll hidden" id="screen-register">
+      <div style="margin-top: 16px; text-align: center;">
+        <div class="brand-mark" style="justify-content: center; font-size: 22px;">
+          <span class="brand-badge">K</span> KASARA
+        </div>
+        <p style="color: var(--text-secondary); font-size: 13px; margin-top: 6px;">Buat akun keuangan pribadi Anda</p>
+      </div>
+      <div class="card" style="display: flex; flex-direction: column; gap: 12px;">
+        <h1 style="margin:0; font-size:18px;">Daftar Akun</h1>
+        <div class="field">
+          <label>Email</label>
+          <input class="input" type="email" placeholder="nama@email.com" />
+        </div>
+        <div class="field">
+          <label>Password (min. 6 karakter)</label>
+          <input class="input" type="password" placeholder="Minimal 6 karakter" />
+        </div>
+        <div class="field">
+          <label>Konfirmasi Password</label>
+          <input class="input" type="password" placeholder="Ulangi password" />
+        </div>
+        <div class="alert-info">Setelah mendaftar, cek kotak masuk Anda untuk konfirmasi email sebelum login.</div>
+        <button class="btn btn-primary" onclick="showScreen('login')">Daftar</button>
+      </div>
+      <div style="text-align:center; font-size:13px; color: var(--text-secondary);">
+        Sudah punya akun? <button class="link-btn" onclick="showScreen('login')">Masuk</button>
+      </div>
+    </div>
+
+    <!-- 3. DASHBOARD -->
+    <div class="screen-scroll" id="screen-dashboard">
+      <div class="app-header">
+        <div class="brand-mark"><span class="brand-badge">K</span> KASARA</div>
+        <div class="avatar-pill">WIB · IDR</div>
+      </div>
+
+      <div class="greeting">
+        <h1>Halo, Defrian</h1>
+        <p>Ringkasan keuangan bulan terpilih</p>
+      </div>
+
+      <div class="month-selector">
+        <button class="icon-btn" aria-label="Bulan sebelumnya" onclick="cycleDashboardState(-1)">&#8249;</button>
+        <div class="month-label" id="dashMonthLabel">Desember 2026</div>
+        <button class="icon-btn" aria-label="Bulan berikutnya" onclick="cycleDashboardState(1)">&#8250;</button>
+      </div>
+
+      <div class="balance-card">
+        <div class="balance-top">
+          <div>
+            <div class="balance-label">Sisa Uang Bulan Ini</div>
+            <div class="balance-amount tabular" id="dashBalance">Rp 4.250.000</div>
+          </div>
+          <div class="pct-badge tabular" id="dashPctBadge">65,4% tersisa</div>
+        </div>
+        <div class="progress-wrap">
+          <div class="progress-meta">
+            <span>Penggunaan Uang</span>
+            <span class="tabular" id="dashUsageText">34,6% terpakai</span>
+          </div>
+          <div class="progress-track">
+            <div class="progress-fill" id="dashProgressFill" style="width: 34.6%;"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="summary-grid">
+        <div class="card">
+          <div class="sum-label"><span class="dot" style="background: var(--success);"></span> Total Pemasukan</div>
+          <div class="sum-val tabular" id="dashIncome">Rp 6.500.000</div>
+        </div>
+        <div class="card">
+          <div class="sum-label"><span class="dot" style="background: var(--danger);"></span> Total Pengeluaran</div>
+          <div class="sum-val tabular" id="dashExpense">Rp 2.250.000</div>
+        </div>
+      </div>
+
+      <div class="action-row">
+        <button class="btn btn-soft" onclick="showScreen('add-income')">+ Pemasukan</button>
+        <button class="btn btn-secondary" onclick="showScreen('add-expense')">+ Pengeluaran</button>
+      </div>
+
+      <div class="section-head">
+        <h2>Transaksi Terbaru</h2>
+        <button class="link-btn" onclick="showScreen('history')">Lihat Semua</button>
+      </div>
+
+      <div class="tx-list" id="dashRecentList">
+        <div class="tx-item" onclick="openDetail('Indomaret Kemang', 'Belanja', '29 Des 2026', '-Rp 128.000', true)">
+          <div class="tx-left">
+            <div class="tx-icon out">-</div>
+            <div style="min-width:0;">
+              <div class="tx-title">Indomaret Kemang</div>
+              <div class="tx-meta">Belanja · 29 Des 2026</div>
+            </div>
+          </div>
+          <div class="tx-amount out tabular">-Rp 128.000</div>
+        </div>
+        <div class="tx-item" onclick="openDetail('Proyek Desain UI', 'Pemasukan', '20 Des 2026', '+Rp 1.500.000', false)">
+          <div class="tx-left">
+            <div class="tx-icon in">+</div>
+            <div style="min-width:0;">
+              <div class="tx-title">Proyek Desain UI</div>
+              <div class="tx-meta">Pemasukan · 20 Des 2026</div>
+            </div>
+          </div>
+          <div class="tx-amount in tabular">+Rp 1.500.000</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 4. ADD INCOME -->
+    <div class="screen-scroll hidden" id="screen-add-income">
+      <div class="page-header">
+        <button class="icon-btn" onclick="showScreen('dashboard')">&#8592;</button>
+        <h1>Tambah Pemasukan</h1>
+      </div>
+      <div class="card" style="display:flex; flex-direction:column; gap:14px;">
+        <div class="field">
+          <label>Nominal (IDR)</label>
+          <input class="input tabular" inputmode="numeric" value="5.000.000" />
+        </div>
+        <div class="field">
+          <label>Keterangan</label>
+          <input class="input" type="text" value="Gaji Bulanan Desember" />
+        </div>
+        <div class="field">
+          <label>Tanggal Transaksi (WIB)</label>
+          <input class="input" type="date" value="2026-12-29" />
+        </div>
+        <button class="btn btn-primary" onclick="showScreen('dashboard')">Simpan Pemasukan</button>
+      </div>
+    </div>
+
+    <!-- 5. ADD EXPENSE -->
+    <div class="screen-scroll hidden" id="screen-add-expense">
+      <div class="page-header">
+        <button class="icon-btn" onclick="showScreen('dashboard')">&#8592;</button>
+        <h1>Tambah Pengeluaran</h1>
+      </div>
+      <div class="card" style="display:flex; flex-direction:column; gap:14px;">
+        <div class="field">
+          <label>Nominal (IDR)</label>
+          <input class="input tabular" inputmode="numeric" value="45.000" />
+        </div>
+        <div class="field">
+          <label>Keterangan</label>
+          <input class="input" type="text" value="Makan Siang Warteg" />
+        </div>
+        <div class="field">
+          <label>Kategori (Pilih 1 dari 7)</label>
+          <div class="chip-grid">
+            <button class="cat-chip selected" onclick="selectCat(this)">Makanan</button>
+            <button class="cat-chip" onclick="selectCat(this)">Transportasi</button>
+            <button class="cat-chip" onclick="selectCat(this)">Belanja</button>
+            <button class="cat-chip" onclick="selectCat(this)">Tagihan</button>
+            <button class="cat-chip" onclick="selectCat(this)">Kesehatan</button>
+            <button class="cat-chip" onclick="selectCat(this)">Hiburan</button>
+            <button class="cat-chip" onclick="selectCat(this)">Lainnya</button>
+          </div>
+        </div>
+        <div class="field">
+          <label>Tanggal Transaksi (WIB)</label>
+          <input class="input" type="date" value="2026-12-29" />
+        </div>
+        <button class="btn btn-primary" onclick="showScreen('dashboard')">Simpan Pengeluaran</button>
+      </div>
+    </div>
+
+    <!-- 6. AI RECEIPT SCANNER -->
+    <div class="screen-scroll hidden" id="screen-scanner">
+      <div class="page-header">
+        <h1 style="margin:0; font-size:18px;">AI Receipt Scanner</h1>
+      </div>
+
+      <div class="alert-info">
+        Kuota scan hari ini: <strong>9 / 10 tersisa</strong>. Foto diproses sementara di server dan tidak disimpan permanen.
+      </div>
+
+      <div class="upload-box">
+        <div style="font-weight:700; color:var(--primary);">Unggah atau Ambil Foto Struk</div>
+        <div style="font-size:12px; color:var(--text-secondary);">Format JPEG, PNG, atau WEBP (maks. 5 MB)</div>
+        <button class="btn btn-secondary" onclick="toggleScanReview(true)">Simulasikan Hasil Ekstraksi AI</button>
+      </div>
+
+      <div class="card" id="scanReviewCard" style="display:flex; flex-direction:column; gap:12px;">
+        <div class="alert-info" style="background: var(--success-soft); border-color: #BBE7D4; color: #0F6E45;">
+          Hasil AI siap diperiksa. Pastikan nama toko, nominal, tanggal, dan kategori sudah benar sebelum menyimpan.
+        </div>
+        <div class="field">
+          <label>Nama Toko / Keterangan</label>
+          <input class="input" value="Alfamart Sudirman" />
+        </div>
+        <div class="field">
+          <label>Total Pembayaran (IDR)</label>
+          <input class="input tabular" inputmode="numeric" value="78.500" />
+        </div>
+        <div class="field">
+          <label>Tanggal Transaksi</label>
+          <input class="input" type="date" value="2026-12-29" />
+        </div>
+        <div class="field">
+          <label>Kategori</label>
+          <select class="input">
+            <option selected>Belanja</option>
+            <option>Makanan</option>
+            <option>Transportasi</option>
+            <option>Tagihan</option>
+            <option>Kesehatan</option>
+            <option>Hiburan</option>
+            <option>Lainnya</option>
+          </select>
+        </div>
+        <div class="action-row">
+          <button class="btn btn-soft" onclick="toggleScanReview(false)">Foto Ulang</button>
+          <button class="btn btn-primary" onclick="showScreen('dashboard')">Setujui &amp; Simpan</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 7. TRANSACTION HISTORY -->
+    <div class="screen-scroll hidden" id="screen-history">
+      <div class="page-header">
+        <h1 style="margin:0; font-size:18px;">Riwayat Transaksi</h1>
+      </div>
+
+      <div class="month-selector">
+        <button class="icon-btn">&#8249;</button>
+        <div class="month-label">Desember 2026</div>
+        <button class="icon-btn">&#8250;</button>
+      </div>
+
+      <div class="card" style="display:flex; align-items:flex-end; gap:8px;">
+        <div class="field" style="flex:1;">
+          <label>Filter Tanggal Spesifik</label>
+          <input class="input" type="date" value="2026-12-29" />
+        </div>
+        <button class="btn btn-soft" style="min-height:46px;">Reset</button>
+      </div>
+
+      <div class="tx-list">
+        <div class="tx-item" onclick="openDetail('Indomaret Kemang', 'Belanja', '29 Des 2026', '-Rp 128.000', true)">
+          <div class="tx-left">
+            <div class="tx-icon out">-</div>
+            <div>
+              <div class="tx-title">Indomaret Kemang</div>
+              <div class="tx-meta">Belanja · 29 Des 2026</div>
+            </div>
+          </div>
+          <div class="tx-amount out tabular">-Rp 128.000</div>
+        </div>
+        <div class="tx-item" onclick="openDetail('GoRide Stasiun', 'Transportasi', '29 Des 2026', '-Rp 24.000', true)">
+          <div class="tx-left">
+            <div class="tx-icon out">-</div>
+            <div>
+              <div class="tx-title">GoRide Stasiun</div>
+              <div class="tx-meta">Transportasi · 29 Des 2026</div>
+            </div>
+          </div>
+          <div class="tx-amount out tabular">-Rp 24.000</div>
+        </div>
+        <div class="tx-item" onclick="openDetail('Gaji Bulanan', 'Pemasukan', '01 Des 2026', '+Rp 5.000.000', false)">
+          <div class="tx-left">
+            <div class="tx-icon in">+</div>
+            <div>
+              <div class="tx-title">Gaji Bulanan</div>
+              <div class="tx-meta">Pemasukan · 01 Des 2026</div>
+            </div>
+          </div>
+          <div class="tx-amount in tabular">+Rp 5.000.000</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 8. SETTINGS -->
+    <div class="screen-scroll hidden" id="screen-settings">
+      <div class="page-header">
+        <h1 style="margin:0; font-size:18px;">Pengaturan</h1>
+      </div>
+
+      <div class="card">
+        <div style="font-size:12px; color:var(--text-secondary);">Akun Aktif</div>
+        <div style="font-size:15px; font-weight:600; margin-top:4px;">defrian@example.com</div>
+        <div style="font-size:12px; color:var(--text-secondary); margin-top:6px;">Zona Waktu: Asia/Jakarta (WIB) · Mata Uang: IDR</div>
+      </div>
+
+      <div class="card">
+        <div style="font-size:14px; font-weight:600; margin-bottom:6px;">Pasang di Home Screen iPhone</div>
+        <ol style="margin:0; padding-left:18px; font-size:13px; color:var(--text-secondary); line-height:1.55;">
+          <li>Buka KASARA melalui <strong>Safari</strong> di iPhone.</li>
+          <li>Ketuk ikon <strong>Share</strong> pada bar bawah Safari.</li>
+          <li>Pilih <strong>Add to Home Screen</strong> lalu ketuk <strong>Add</strong>.</li>
+        </ol>
+      </div>
+
+      <div class="card">
+        <div style="font-size:14px; font-weight:600;">Tentang KASARA</div>
+        <div style="font-size:12px; color:var(--text-secondary); margin-top:4px;">
+          Versi 1.0 · Kelola Keuangan, Kendalikan Masa Depan.
+        </div>
+      </div>
+
+      <button class="btn btn-danger" onclick="openLogoutConfirm()">Keluar dari Akun</button>
+    </div>
+
+    <!-- Bottom Navigation -->
+    <nav class="bottom-nav" id="bottomNav">
+      <button class="nav-item active" data-nav="dashboard" onclick="showScreen('dashboard')">
+        <span>&#8962;</span><span>Home</span>
+      </button>
+      <button class="nav-item" data-nav="scanner" onclick="showScreen('scanner')">
+        <span>&#9635;</span><span>Scan</span>
+      </button>
+      <button class="nav-item" data-nav="history" onclick="showScreen('history')">
+        <span>&#9776;</span><span>History</span>
+      </button>
+      <button class="nav-item" data-nav="settings" onclick="showScreen('settings')">
+        <span>&#9881;</span><span>Settings</span>
+      </button>
+    </nav>
+
+    <!-- Detail & Delete Confirmation Modal -->
+    <div class="modal-backdrop" id="detailModal">
+      <div class="modal-sheet">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <strong id="modalTitle" style="font-size:16px;">Detail Transaksi</strong>
+          <button class="icon-btn" onclick="closeModal()">&#10005;</button>
+        </div>
+        <div id="modalBody" style="font-size:14px; line-height:1.6;"></div>
+        <div class="action-row" id="modalActions">
+          <button class="btn btn-soft" onclick="closeModal()">Tutup</button>
+          <button class="btn btn-danger" id="modalPrimaryBtn" onclick="confirmDeleteStep()">Hapus</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const dashStates = [
+      {
+        label: 'Desember 2026 (Normal)',
+        balance: 'Rp 4.250.000',
+        negative: false,
+        pct: '65,4% tersisa',
+        usage: '34,6% terpakai',
+        width: '34.6%',
+        dangerBar: false,
+        income: 'Rp 6.500.000',
+        expense: 'Rp 2.250.000'
+      },
+      {
+        label: 'November 2026 (Saldo Negatif)',
+        balance: '-Rp 250.000',
+        negative: true,
+        pct: '-6,3% defisit',
+        usage: '100% terpakai',
+        width: '100%',
+        dangerBar: true,
+        income: 'Rp 4.000.000',
+        expense: 'Rp 4.250.000'
+      },
+      {
+        label: 'Oktober 2026 (Pemasukan Nol)',
+        balance: 'Rp 0',
+        negative: false,
+        pct: '0% (Income 0)',
+        usage: '0% terpakai',
+        width: '0%',
+        dangerBar: false,
+        income: 'Rp 0',
+        expense: 'Rp 0'
+      }
+    ];
+    let dashIdx = 0;
+
+    function cycleDashboardState(dir) {
+      dashIdx = (dashIdx + dir + dashStates.length) % dashStates.length;
+      const s = dashStates[dashIdx];
+      document.getElementById('dashMonthLabel').textContent = s.label;
+      const balEl = document.getElementById('dashBalance');
+      balEl.textContent = s.balance;
+      balEl.classList.toggle('negative', s.negative);
+      const pctEl = document.getElementById('dashPctBadge');
+      pctEl.textContent = s.pct;
+      pctEl.classList.toggle('danger', s.dangerBar);
+      document.getElementById('dashUsageText').textContent = s.usage;
+      const fill = document.getElementById('dashProgressFill');
+      fill.style.width = s.width;
+      fill.classList.toggle('danger', s.dangerBar);
+      document.getElementById('dashIncome').textContent = s.income;
+      document.getElementById('dashExpense').textContent = s.expense;
+    }
+
+    function setWidth(px, btn) {
+      document.documentElement.style.setProperty('--frame-width', px + 'px');
+      btn.parentElement.querySelectorAll('.ctrl-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+    }
+
+    function showScreen(id) {
+      document.querySelectorAll('.screen-scroll').forEach(el => el.classList.add('hidden'));
+      document.getElementById('screen-' + id).classList.remove('hidden');
+
+      const hideNavScreens = ['login', 'register', 'add-income', 'add-expense'];
+      document.getElementById('bottomNav').classList.toggle('hidden', hideNavScreens.includes(id));
+
+      document.querySelectorAll('.nav-item').forEach(item => {
+        item.classList.toggle('active', item.dataset.nav === id);
+      });
+
+      document.querySelectorAll('[data-screen]').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.screen === id);
+      });
+    }
+
+    function selectCat(el) {
+      el.parentElement.querySelectorAll('.cat-chip').forEach(c => c.classList.remove('selected'));
+      el.classList.add('selected');
+    }
+
+    function toggleScanReview(show) {
+      document.getElementById('scanReviewCard').classList.toggle('hidden', !show);
+    }
+
+    let modalMode = 'detail';
+    function openDetail(desc, cat, date, amount, isExpense) {
+      modalMode = 'detail';
+      document.getElementById('modalTitle').textContent = 'Detail Transaksi';
+      document.getElementById('modalBody').innerHTML =
+        '<div><strong>Keterangan:</strong> ' + desc + '</div>' +
+        '<div><strong>Tipe:</strong> ' + (isExpense ? 'Pengeluaran (' + cat + ')' : 'Pemasukan') + '</div>' +
+        '<div><strong>Tanggal:</strong> ' + date + '</div>' +
+        '<div><strong>Nominal:</strong> <span class="tabular">' + amount + '</span></div>';
+      document.getElementById('modalPrimaryBtn').textContent = 'Hapus';
+      document.getElementById('detailModal').classList.add('open');
+    }
+
+    function confirmDeleteStep() {
+      if (modalMode === 'detail') {
+        modalMode = 'confirm-delete';
+        document.getElementById('modalTitle').textContent = 'Konfirmasi Hapus';
+        document.getElementById('modalBody').textContent =
+          'Apakah Anda yakin ingin menghapus transaksi ini? Data yang dihapus tidak dapat dikembalikan.';
+        document.getElementById('modalPrimaryBtn').textContent = 'Ya, Hapus';
+      } else {
+        closeModal();
+      }
+    }
+
+    function openLogoutConfirm() {
+      modalMode = 'logout';
+      document.getElementById('modalTitle').textContent = 'Keluar dari Akun';
+      document.getElementById('modalBody').textContent = 'Anda yakin ingin keluar dari sesi KASARA?';
+      document.getElementById('modalPrimaryBtn').textContent = 'Ya, Keluar';
+      document.getElementById('detailModal').classList.add('open');
+    }
+
+    function closeModal() {
+      document.getElementById('detailModal').classList.remove('open');
+    }
+  </script>
+</body>
+</html>
