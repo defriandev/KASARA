@@ -1,0 +1,94 @@
+:root {
+  /* KASARA Brand Palette (PRD Section 5) */
+  --color-primary: #142D4E;
+  --color-primary-hover: #0F233D;
+  --color-primary-elevated: #1A3963;
+  --color-secondary: #3975D7;
+  --color-secondary-soft: #EEF4FD;
+  --color-bg: #F6F8FB;
+  --color-surface: #FFFFFF;
+  --color-text-primary: #172638;
+  --color-text-secondary: #8491A2;
+  --color-text-muted: #5E6D80; /* >= 4.5:1 contrast for small accessible labels */
+  --color-success: #169B62;
+  --color-success-soft: #E9F7F1;
+  --color-danger: #DC5353;
+  --color-danger-soft: #FCEEEE;
+  --color-warning: #D9822B;
+  --color-warning-soft: #FEF5EA;
+  --color-border: #E5EAF0;
+
+  /* Typography */
+  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --fw-regular: 400;
+  --fw-medium: 500;
+  --fw-semibold: 600;
+  --fw-bold: 700;
+
+  /* Radii & Subtle Surfaces */
+  --radius-sm: 10px;
+  --radius-md: 14px;
+  --radius-lg: 18px;
+  --radius-pill: 9999px;
+  --shadow-card: 0 1px 3px rgba(20, 45, 78, 0.04), 0 4px 12px rgba(20, 45, 78, 0.03);
+  --shadow-hero: 0 10px 24px -6px rgba(20, 45, 78, 0.28);
+  --shadow-nav: 0 -2px 12px rgba(20, 45, 78, 0.05);
+
+  /* Mobile Layout & Touch Targets */
+  --app-max-width: 430px;
+  --touch-min: 44px;
+  --space-xs: 4px;
+  --space-sm: 8px;
+  --space-md: 16px;
+  --space-lg: 24px;
+
+  /* Motion Tokens (from transitions-dev _root.css) */
+  --duration-stagger: 40ms;
+  --duration-micro: 80ms;
+  --duration-quick: 150ms;
+  --duration-fast: 250ms;
+  --duration-medium: 350ms;
+  --duration-slow: 400ms;
+  --ease-smooth-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-in-out: ease-in-out;
+  --ease-out: ease-out;
+  --ease-linear: linear;
+
+  /* Component Motion Scales */
+  --press-hover-in: 120ms;
+  --press-hover-out: 200ms;
+  --press-dur: 80ms;
+  --press-release: 150ms;
+  --press-scale: 0.97;
+  --press-icon-scale: 0.95;
+  --press-ease: var(--ease-smooth-out);
+
+  --sheet-open-dur: 320ms;
+  --sheet-close-dur: 200ms;
+  --sheet-open-ease: var(--ease-smooth-out);
+  --sheet-close-ease: var(--ease-smooth-out);
+
+  --progress-dur: 400ms;
+  --progress-ease: var(--ease-smooth-out);
+  --progress-h: 8px;
+
+  --spinner-cycle: 700ms;
+  --spinner-arc: 28;
+  --spinner-in-dur: 150ms;
+  --spinner-out-dur: 100ms;
+  --spinner-scale-from: 0.8;
+  --spinner-ease: var(--ease-out);
+
+  --pulse-dur: 1100ms;
+  --pulse-min: 0.45;
+
+  --shake-distance: 6px;
+  --shake-overshoot: 4px;
+  --shake-dur-a: 80ms;
+  --shake-dur-b: 60ms;
+  --shake-ease: var(--ease-smooth-out);
+
+  --focus-ring-width: 2px;
+  --focus-ring-offset: 2px;
+  --focus-ring-color: var(--color-secondary);
+}
