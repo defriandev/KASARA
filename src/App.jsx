@@ -5,10 +5,12 @@ import { MonthProvider } from './context/MonthContext.jsx';
 import { AddExpensePage } from './pages/AddExpensePage.jsx';
 import { AddIncomePage } from './pages/AddIncomePage.jsx';
 import { DashboardPage } from './pages/DashboardPage.jsx';
+import { ForgotPasswordPage } from './pages/ForgotPasswordPage.jsx';
 import { HistoryPage } from './pages/HistoryPage.jsx';
 import { LoginPage } from './pages/LoginPage.jsx';
 import { ReceiptScannerPage } from './pages/ReceiptScannerPage.jsx';
 import { RegisterPage } from './pages/RegisterPage.jsx';
+import { ResetPasswordPage } from './pages/ResetPasswordPage.jsx';
 import { SettingsPage } from './pages/SettingsPage.jsx';
 
 function SessionLoader() {
@@ -23,15 +25,17 @@ function SessionLoader() {
 }
 
 function ProtectedRoute({ children }) {
-  const { user, loading } = useAuth();
+  const { user, loading, isPasswordRecovery } = useAuth();
   if (loading) return <SessionLoader />;
+  if (isPasswordRecovery) return <Navigate to="/reset-password" replace />;
   if (!user) return <Navigate to="/login" replace />;
   return children;
 }
 
 function PublicOnlyRoute({ children }) {
-  const { user, loading } = useAuth();
+  const { user, loading, isPasswordRecovery } = useAuth();
   if (loading) return <SessionLoader />;
+  if (isPasswordRecovery) return <Navigate to="/reset-password" replace />;
   if (user) return <Navigate to="/" replace />;
   return children;
 }
@@ -55,6 +59,15 @@ function AppRoutes() {
           </PublicOnlyRoute>
         }
       />
+      <Route
+        path="/forgot-password"
+        element={
+          <PublicOnlyRoute>
+            <ForgotPasswordPage />
+          </PublicOnlyRoute>
+        }
+      />
+      <Route path="/reset-password" element={<ResetPasswordPage />} />
       <Route
         path="/"
         element={

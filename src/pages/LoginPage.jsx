@@ -118,6 +118,11 @@ export function LoginPage() {
                   )}
                 </button>
               </div>
+              <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+                <Link to="/forgot-password" className="link-btn t-focus-ring">
+                  Lupa password?
+                </Link>
+              </div>
             </div>
 
             <button

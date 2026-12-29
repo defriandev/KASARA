@@ -122,6 +122,32 @@ check('Hosting configs (vercel.json, _redirects, _headers) are valid', () => {
   assert.ok(Array.isArray(vercel.headers) && vercel.headers.length >= 3);
 });
 
+check('Migrations 001-003 and Edge Function scan-receipt hardening are in place', () => {
+  for (const mig of [
+    'supabase/migrations/001_initial_schema.sql',
+    'supabase/migrations/002_monthly_summary_rpc.sql',
+    'supabase/migrations/003_claim_receipt_scan_rpc.sql',
+  ]) {
+    assert.ok(fs.existsSync(path.join(rootDir, mig)), `Missing ${mig}`);
+  }
+
+  const sql003 = fs.readFileSync(
+    path.join(rootDir, 'supabase/migrations/003_claim_receipt_scan_rpc.sql'),
+    'utf8'
+  );
+  assert.match(sql003, /pg_advisory_xact_lock/);
+  assert.match(sql003, /REVOKE ALL ON FUNCTION public\.claim_receipt_scan.*FROM authenticated/i);
+  assert.match(sql003, /GRANT EXECUTE ON FUNCTION public\.claim_receipt_scan.*TO service_role/i);
+
+  const edgeIndex = fs.readFileSync(
+    path.join(rootDir, 'supabase/functions/scan-receipt/index.ts'),
+    'utf8'
+  );
+  assert.match(edgeIndex, /max_tokens:\s*4096/);
+  assert.match(edgeIndex, /effort:\s*'low'/);
+  assert.match(edgeIndex, /claim_receipt_scan/);
+});
+
 if (process.exitCode && process.exitCode !== 0) {
   process.exit(process.exitCode);
 }

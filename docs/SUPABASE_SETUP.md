@@ -26,7 +26,7 @@ Ikuti langkah berikut untuk menghubungkan frontend KASARA dari *Mode Pratinjau U
    - Aktifkan **Confirm email** sesuai kebijakan environment (direkomendasikan aktif di produksi).
 2. Buka **Authentication -> URL Configuration**:
    - **Site URL**: `http://localhost:5173` (saat development lokal) atau domain produksi HTTPS Anda.
-   - **Redirect URLs**: tambahkan `http://localhost:5173/**` serta domain produksi (`https://domain-anda.vercel.app/**`).
+   - **Redirect URLs**: tambahkan `http://localhost:5173/**` (mencakup `/reset-password`) serta domain produksi (`https://domain-anda.vercel.app/**`).
 
 ---
 

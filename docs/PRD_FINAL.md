@@ -25,6 +25,7 @@ Prinsip utama:
 ### 2.1 Authentication
 - Register menggunakan `email` dan `password` (minimal 6 karakter).
 - Login menggunakan `email` dan `password`.
+- Lupa password & reset password melalui tautan pemulihan email Supabase Auth (`/forgot-password` & `/reset-password`).
 - Logout dari akun.
 - Sesi dikelola oleh Supabase Auth; email confirmation mengikuti konfigurasi project Supabase.
 - Isolasi data penuh: pengguna hanya dapat mengakses data miliknya sendiri.
@@ -114,7 +115,6 @@ Menampilkan informasi untuk **bulan terpilih** (default: bulan berjalan zona wak
 
 - Aplikasi native Android / native iOS.
 - Edit transaksi yang sudah tersimpan.
-- Forgot password / reset password flow.
 - Grafik analitik lanjutan (pie chart, line chart multi-bulan).
 - Analisis atau budgeting per kategori.
 - Ekspor laporan (CSV/PDF/Excel).

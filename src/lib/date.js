@@ -4,6 +4,28 @@ const MONTH_PATTERN = /^(\d{4})-(0[1-9]|1[0-2])$/;
 const DATE_PATTERN = /^(\d{4})-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/;
 
 /**
+ * Validates that YYYY-MM-DD represents a real calendar date
+ * (rejects impossible dates such as 2026-02-31 or 2026-02-29).
+ */
+export function isValidCalendarDate(dateStr) {
+  if (typeof dateStr !== 'string') return false;
+  const trimmed = dateStr.trim();
+  const match = DATE_PATTERN.exec(trimmed);
+  if (!match) return false;
+
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  const day = Number(match[3]);
+  const utcDate = new Date(Date.UTC(year, month - 1, day));
+
+  return (
+    utcDate.getUTCFullYear() === year &&
+    utcDate.getUTCMonth() === month - 1 &&
+    utcDate.getUTCDate() === day
+  );
+}
+
+/**
  * Returns today's calendar date (YYYY-MM-DD) strictly in Asia/Jakarta timezone.
  */
 export function getJakartaToday(now = new Date()) {
@@ -73,11 +95,9 @@ export function formatMonthLabel(yearMonth) {
  * Formats YYYY-MM-DD as Indonesian short date, e.g. "29 Des 2026".
  */
 export function formatDisplayDate(dateStr) {
-  const match = DATE_PATTERN.exec(dateStr);
-  if (!match) return dateStr;
-  const utcDate = new Date(
-    Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3]))
-  );
+  if (!isValidCalendarDate(dateStr)) return dateStr;
+  const [year, month, day] = dateStr.trim().split('-').map(Number);
+  const utcDate = new Date(Date.UTC(year, month - 1, day));
   return new Intl.DateTimeFormat('id-ID', {
     day: '2-digit',
     month: 'short',

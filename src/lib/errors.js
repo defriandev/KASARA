@@ -15,6 +15,12 @@ export function mapAuthError(error) {
   if (msg.includes('password should be at least')) {
     return 'Password minimal 6 karakter.';
   }
+  if (msg.includes('same_password') || msg.includes('should be different from the old password')) {
+    return 'Password baru harus berbeda dari password sebelumnya.';
+  }
+  if (msg.includes('auth session missing') || msg.includes('expired') || msg.includes('otp_expired')) {
+    return 'Sesi atau tautan reset password sudah kedaluwarsa. Silakan minta tautan baru.';
+  }
   if (msg.includes('rate limit') || msg.includes('too many requests')) {
     return 'Terlalu banyak percobaan. Tunggu beberapa saat lalu coba lagi.';
   }

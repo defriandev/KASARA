@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { createLatestRequestGuard } from '../lib/asyncGuard.js';
 import { getJakartaCurrentMonth } from '../lib/date.js';
 import { calculateMonthlySummary, mergeAndSortTransactions } from '../lib/finance.js';
 import {
@@ -13,11 +14,19 @@ export function useMonthlyTransactions(userId, yearMonth = getJakartaCurrentMont
   const [expenses, setExpenses] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const guardRef = useRef(null);
+
+  if (!guardRef.current) {
+    guardRef.current = createLatestRequestGuard();
+  }
 
   const reload = useCallback(async () => {
+    const ticket = guardRef.current.next();
+
     if (!userId) {
       setIncomes([]);
       setExpenses([]);
+      setError('');
       setLoading(false);
       return;
     }
@@ -26,17 +35,24 @@ export function useMonthlyTransactions(userId, yearMonth = getJakartaCurrentMont
     setError('');
     try {
       const result = await fetchMonthlyTransactions({ yearMonth, userId });
+      if (!ticket.isLatest()) return;
       setIncomes(result.incomes);
       setExpenses(result.expenses);
     } catch (err) {
+      if (!ticket.isLatest()) return;
       setError(err.message || 'Gagal memuat data transaksi.');
     } finally {
-      setLoading(false);
+      if (ticket.isLatest()) {
+        setLoading(false);
+      }
     }
   }, [userId, yearMonth]);
 
   useEffect(() => {
     reload();
+    return () => {
+      guardRef.current?.invalidate();
+    };
   }, [reload]);
 
   const summary = useMemo(

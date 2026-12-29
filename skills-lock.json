@@ -20,13 +20,6 @@
       "skillPath": ".claude/skills/ui-ux-pro-max/SKILL.md",
       "source": "nextlevelbuilder/ui-ux-pro-max-skill",
       "sourceType": "github"
-    },
-    "web-asset-generator": {
-      "commit": "c6d56dc54ab86eae4eeb1393d9c8cdc71ae8d1a8",
-      "computedHash": "fed622cb3d5ffa305602e756f3b1594f2d6c8790c85900a3db406a77e6961f1e",
-      "skillPath": "skills/web-asset-generator/SKILL.md",
-      "source": "alonw0/web-asset-generator",
-      "sourceType": "github"
     }
   },
   "version": 2

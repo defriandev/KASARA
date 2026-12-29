@@ -29,6 +29,15 @@ Konfigurasi SPA fallback & header keamanan sudah disiapkan di repo:
 - **Vercel**: [vercel.json](../vercel.json)
 - **Netlify / Cloudflare Pages**: [public/_redirects](../public/_redirects) dan [public/_headers](../public/_headers)
 
+### Pengaturan Migrasi & Edge Function Sebelum Deploy Frontend
+Pastikan urutan deploy backend dijalankan tepat sebagai berikut:
+1. `001_initial_schema.sql`
+2. `002_monthly_summary_rpc.sql`
+3. `003_claim_receipt_scan_rpc.sql`
+4. Set secrets (`ANTHROPIC_API_KEY`, `ALLOWED_ORIGIN`, dll.) dan deploy Edge Function `scan-receipt`.
+
+Detail lengkap pengujian **2 akun RLS**, **40 request scan paralel**, **10 struk asli**, serta **PWA iPhone & Android** tersedia di [STAGING_VERIFICATION_CHECKLIST.md](STAGING_VERIFICATION_CHECKLIST.md).
+
 ### Pengaturan Build & Environment (Semua Platform)
 - **Framework Preset**: `Vite`
 - **Build Command**: `npm run build`
@@ -43,11 +52,12 @@ Konfigurasi SPA fallback & header keamanan sudah disiapkan di repo:
 Misal domain produksi Anda adalah `https://kasara-app.vercel.app`:
 1. **Supabase Auth -> URL Configuration**:
    - Ubah **Site URL** ke `https://kasara-app.vercel.app`
-   - Tambahkan `https://kasara-app.vercel.app/**` ke **Redirect URLs**
-2. **Supabase Edge Function Secret**:
+   - Tambahkan `https://kasara-app.vercel.app/**` (termasuk `/reset-password`) ke **Redirect URLs**
+2. **Supabase Edge Function Secret (WAJIB agar CORS tidak `*`)**:
    ```powershell
    npx supabase secrets set ALLOWED_ORIGIN=https://kasara-app.vercel.app
    ```
+   Pastikan tidak ada trailing slash (`/`) pada nilai `ALLOWED_ORIGIN`. Jika variabel ini dikosongkan, Edge Function fallback ke `*` yang hanya ditujukan untuk development lokal.
 
 ---
 

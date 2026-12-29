@@ -1,5 +1,5 @@
 import { EXPENSE_CATEGORIES, MAX_DESCRIPTION_LENGTH } from '../lib/constants.js';
-import { getJakartaToday, getMonthRange, isDateInMonth } from '../lib/date.js';
+import { getJakartaToday, getMonthRange, isDateInMonth, isValidCalendarDate } from '../lib/date.js';
 import { mapDatabaseError } from '../lib/errors.js';
 import { calculateMonthlySummary, toSafeInteger } from '../lib/finance.js';
 import { supabase } from '../lib/supabase.js';
@@ -151,7 +151,7 @@ export async function createIncome({
   if (!cleanDescription || cleanDescription.length > MAX_DESCRIPTION_LENGTH) {
     throw new Error(`Keterangan pemasukan wajib diisi (maks. ${MAX_DESCRIPTION_LENGTH} karakter).`);
   }
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(transactionDate)) {
+  if (!isValidCalendarDate(transactionDate)) {
     throw new Error('Tanggal transaksi tidak valid.');
   }
 
@@ -202,7 +202,7 @@ export async function createExpense({
   if (!EXPENSE_CATEGORIES.includes(category)) {
     throw new Error('Kategori pengeluaran tidak valid.');
   }
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(transactionDate)) {
+  if (!isValidCalendarDate(transactionDate)) {
     throw new Error('Tanggal transaksi tidak valid.');
   }
 

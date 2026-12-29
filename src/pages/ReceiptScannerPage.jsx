@@ -13,7 +13,11 @@ import {
 import { formatRupiahDigitsInput } from '../lib/currency.js';
 import { getJakartaToday } from '../lib/date.js';
 import { triggerErrorShake } from '../lib/motion.js';
-import { normalizeExtractedReceipt, validateReceiptFile } from '../lib/receipt.js';
+import {
+  getConfidenceWarning,
+  normalizeExtractedReceipt,
+  validateReceiptFile,
+} from '../lib/receipt.js';
 import { validateTransactionInput } from '../lib/validators.js';
 import {
   DEFAULT_SCAN_DAILY_LIMIT,
@@ -44,6 +48,7 @@ export function ReceiptScannerPage() {
   const [amountDisplay, setAmountDisplay] = useState('');
   const [category, setCategory] = useState(EXPENSE_CATEGORIES[0]);
   const [transactionDate, setTransactionDate] = useState(() => getJakartaToday());
+  const [confidence, setConfidence] = useState('high');
   const [missingFields, setMissingFields] = useState([]);
   const [isSimulatedReview, setIsSimulatedReview] = useState(false);
 
@@ -77,6 +82,7 @@ export function ReceiptScannerPage() {
     setAmountDisplay('');
     setCategory(EXPENSE_CATEGORIES[0]);
     setTransactionDate(getJakartaToday());
+    setConfidence('high');
     setMissingFields([]);
     setIsSimulatedReview(false);
   }
@@ -115,6 +121,7 @@ export function ReceiptScannerPage() {
       setAmountDisplay(extracted.amountDisplay);
       setCategory(extracted.category);
       setTransactionDate(extracted.transactionDate);
+      setConfidence(extracted.confidence);
       setMissingFields(extracted.missingFields);
       if (nextQuota) setQuota(nextQuota);
       setPhase('review');
@@ -136,6 +143,7 @@ export function ReceiptScannerPage() {
     setAmountDisplay(simulated.amountDisplay);
     setCategory(simulated.category);
     setTransactionDate(simulated.transactionDate);
+    setConfidence(simulated.confidence);
     setMissingFields(simulated.missingFields);
     setIsSimulatedReview(true);
     setError('');
@@ -317,7 +325,7 @@ export function ReceiptScannerPage() {
             />
           )}
 
-          {missingFields.length > 0 ? (
+          {missingFields.length > 0 && (
             <div className="alert alert--danger" role="status">
               <AlertTriangle size={16} strokeWidth={2} style={{ flexShrink: 0, marginTop: 2 }} aria-hidden="true" />
               <span>
@@ -325,7 +333,16 @@ export function ReceiptScannerPage() {
                 sebelum menyimpan.
               </span>
             </div>
-          ) : (
+          )}
+
+          {getConfidenceWarning(confidence) && (
+            <div className="alert alert--warning" role="status">
+              <AlertTriangle size={16} strokeWidth={2} style={{ flexShrink: 0, marginTop: 2 }} aria-hidden="true" />
+              <span>{getConfidenceWarning(confidence)}</span>
+            </div>
+          )}
+
+          {missingFields.length === 0 && !getConfidenceWarning(confidence) && (
             <div className="alert alert--success" role="status">
               <CheckCircle2 size={16} strokeWidth={2} style={{ flexShrink: 0, marginTop: 2 }} aria-hidden="true" />
               <span>

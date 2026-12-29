@@ -49,10 +49,11 @@ async function extractFunctionErrorMessage(error) {
       const payload = await error.context.json();
       if (payload?.error) return String(payload.error);
     }
-  } catch {
-    // Ignore non-JSON error bodies and fall back to error.message
+  } catch (parseErr) {
+    console.error('[receiptScanner] Failed to parse Edge Function error body', parseErr);
   }
-  return error?.message || 'Gagal memproses pemindaian struk.';
+  console.error('[receiptScanner] Edge Function invocation error', error);
+  return 'Gagal memproses pemindaian struk. Silakan coba lagi atau catat manual.';
 }
 
 /**

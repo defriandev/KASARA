@@ -4,8 +4,8 @@ import {
   MAX_DESCRIPTION_LENGTH,
   MAX_RECEIPT_SIZE_BYTES,
 } from './constants.js';
-import { formatRupiahDigitsInput } from './currency.js';
-import { getJakartaToday } from './date.js';
+import { formatRupiahDigitsInput, parseRupiahInput } from './currency.js';
+import { getJakartaToday, isValidCalendarDate } from './date.js';
 
 export const MAX_RAW_RECEIPT_SIZE_BYTES = 15 * 1024 * 1024;
 const TARGET_COMPRESS_THRESHOLD_BYTES = 1.2 * 1024 * 1024;
@@ -119,12 +119,12 @@ export function normalizeExtractedReceipt(raw, fallbackDate = getJakartaToday())
     .trim()
     .slice(0, MAX_DESCRIPTION_LENGTH);
 
-  const rawAmount = Number(raw?.total_amount);
-  const hasValidAmount = Number.isSafeInteger(rawAmount) && rawAmount > 0;
-  const amountDisplay = hasValidAmount ? formatRupiahDigitsInput(rawAmount) : '';
+  const parsedAmount = parseRupiahInput(raw?.total_amount);
+  const hasValidAmount = parsedAmount !== null;
+  const amountDisplay = hasValidAmount ? formatRupiahDigitsInput(parsedAmount) : '';
 
   const rawDate = String(raw?.transaction_date ?? '').trim();
-  const hasValidDate = /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(rawDate);
+  const hasValidDate = isValidCalendarDate(rawDate);
   const transactionDate = hasValidDate ? rawDate : fallbackDate;
 
   const matchedCategory = EXPENSE_CATEGORIES.find(
@@ -148,4 +148,17 @@ export function normalizeExtractedReceipt(raw, fallbackDate = getJakartaToday())
     confidence,
     missingFields,
   };
+}
+
+/**
+ * Returns a user-facing warning message when AI extraction confidence is low or medium.
+ */
+export function getConfidenceWarning(confidence) {
+  if (confidence === 'low') {
+    return 'Tingkat keyakinan AI rendah: hasil baca berisiko tidak akurat. Periksa ulang semua kolom dengan teliti sebelum menyimpan.';
+  }
+  if (confidence === 'medium') {
+    return 'Tingkat keyakinan AI sedang: harap periksa kembali nama toko, nominal, tanggal, dan kategori sebelum menyimpan.';
+  }
+  return null;
 }

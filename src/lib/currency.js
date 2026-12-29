@@ -3,8 +3,9 @@ const idrNumberFormatter = new Intl.NumberFormat('id-ID', {
 });
 
 /**
- * Parses user Rupiah input into a safe positive integer (> 0), rejecting floats.
- * Accepts raw digits ("50000") or Indonesian dot-grouped integers ("50.000").
+ * Parses Rupiah input into a safe positive integer (> 0).
+ * Accepts: 45000, "45000", "45.000", "Rp 45.000", "45.000,00", "Rp 45.000,00", "45000,00".
+ * Rejects ambiguous, zero, negative, or non-integer formats (e.g. "45,000", "45.00", "45.5") -> null.
  */
 export function parseRupiahInput(rawValue) {
   if (typeof rawValue === 'number') {
@@ -12,14 +13,20 @@ export function parseRupiahInput(rawValue) {
   }
   if (typeof rawValue !== 'string') return null;
 
-  const cleaned = rawValue.trim().replace(/^Rp\s*/i, '').replace(/\s+/g, '');
-  if (!cleaned) return null;
+  const trimmed = rawValue.trim();
+  if (!trimmed) return null;
+
+  const withoutPrefix = trimmed.replace(/^(?:Rp\.?|IDR)\s*/i, '');
+  if (!withoutPrefix) return null;
+
+  const withoutZeroCents = withoutPrefix.replace(/,00$/, '');
+  if (!withoutZeroCents) return null;
 
   let digits = null;
-  if (/^\d+$/.test(cleaned)) {
-    digits = cleaned;
-  } else if (/^\d{1,3}(\.\d{3})+$/.test(cleaned)) {
-    digits = cleaned.replace(/\./g, '');
+  if (/^[1-9]\d*$/.test(withoutZeroCents)) {
+    digits = withoutZeroCents;
+  } else if (/^[1-9]\d{0,2}(\.\d{3})+$/.test(withoutZeroCents)) {
+    digits = withoutZeroCents.replace(/\./g, '');
   } else {
     return null;
   }

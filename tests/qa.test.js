@@ -7,7 +7,7 @@ import { calculateMonthlySummary } from '../src/lib/finance.js';
 
 const rootDir = process.cwd();
 
-test('QA V1 scope: exact 7 expense categories and no Forgot Password / Edit routes', () => {
+test('QA V1 scope: exact 7 expense categories, password recovery routes present, and no Edit transaction', () => {
   assert.deepEqual(EXPENSE_CATEGORIES, [
     'Makanan',
     'Transportasi',
@@ -25,7 +25,9 @@ test('QA V1 scope: exact 7 expense categories and no Forgot Password / Edit rout
     'utf8'
   );
 
-  assert.equal(/forgot|reset-password/i.test(appSource + loginSource), false);
+  assert.match(appSource, /\/forgot-password/);
+  assert.match(appSource, /\/reset-password/);
+  assert.match(loginSource, /Lupa password\?/);
   assert.equal(/>Edit</i.test(detailSource), false);
 });
 

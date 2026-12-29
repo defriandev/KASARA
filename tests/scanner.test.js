@@ -1,16 +1,23 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  checkClaudeStopReason,
   detectImageMediaType,
   getJakartaDayStartIso,
+  isValidCalendarDate as isValidServerCalendarDate,
   parseClaudeReceiptJson,
+  parseReceiptAmount,
   uint8ArrayToBase64,
 } from '../supabase/functions/scan-receipt/lib.ts';
+import { parseRupiahInput } from '../src/lib/currency.js';
+import { isValidCalendarDate as isValidClientCalendarDate } from '../src/lib/date.js';
 import { normalizeExtractedReceipt, validateReceiptFile } from '../src/lib/receipt.js';
+import { validateTransactionInput } from '../src/lib/validators.js';
 import {
   fetchRemainingScanQuota,
   scanReceiptImage,
 } from '../src/services/receiptScanner.js';
+import { createExpense } from '../src/services/transactions.js';
 
 test('edge lib.ts: detects magic bytes for JPEG, PNG, WEBP and rejects non-images', () => {
   const jpeg = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0, 16, 0x4a, 0x46, 0x49, 0x46, 0, 1]);
@@ -34,12 +41,131 @@ test('edge lib.ts: encodes large buffers cleanly to base64 and computes Jakarta 
   assert.equal(iso, '2026-12-29T17:00:00.000Z');
 });
 
+test('edge lib.ts: handles Claude stop_reason max_tokens, refusal, and end_turn', () => {
+  assert.equal(checkClaudeStopReason('end_turn').ok, true);
+
+  const maxTokens = checkClaudeStopReason('max_tokens');
+  assert.equal(maxTokens.ok, false);
+  assert.equal(maxTokens.status, 502);
+
+  const refusal = checkClaudeStopReason('refusal');
+  assert.equal(refusal.ok, false);
+  assert.equal(refusal.status, 422);
+});
+
+test('nominal parser (server & client): accepts valid IDR formats and turns ambiguous formats to null', () => {
+  const accepted = [
+    [45000, 45000],
+    ['45000', 45000],
+    ['45.000', 45000],
+    ['Rp 45.000', 45000],
+    ['Rp45.000', 45000],
+    ['45.000,00', 45000],
+    ['Rp 45.000,00', 45000],
+    ['45000,00', 45000],
+    ['1.250.000,00', 1250000],
+  ];
+
+  for (const [input, expected] of accepted) {
+    assert.equal(parseReceiptAmount(input), expected, `server parseReceiptAmount(${String(input)})`);
+    assert.equal(parseRupiahInput(input), expected, `client parseRupiahInput(${String(input)})`);
+  }
+
+  const ambiguousOrInvalid = [
+    '45,000',
+    '45.00',
+    '45.5',
+    '45,5',
+    '45.000,50',
+    '45 000',
+    '1.23.456',
+    'Rp ',
+    '0',
+    '0,00',
+    '-45000',
+    45000.5,
+    0,
+    -100,
+    null,
+    '',
+  ];
+
+  for (const bad of ambiguousOrInvalid) {
+    assert.equal(parseReceiptAmount(bad), null, `server should reject ${String(bad)}`);
+    assert.equal(parseRupiahInput(bad), null, `client should reject ${String(bad)}`);
+  }
+});
+
+test('calendar date validator (server & client): rejects impossible dates like 2026-02-31', async () => {
+  const validDates = ['2026-02-28', '2024-02-29', '2026-04-30', '2026-12-31'];
+  for (const d of validDates) {
+    assert.equal(isValidServerCalendarDate(d), true, `server should accept ${d}`);
+    assert.equal(isValidClientCalendarDate(d), true, `client should accept ${d}`);
+  }
+
+  const impossibleDates = [
+    '2026-02-31',
+    '2026-02-29',
+    '2026-04-31',
+    '2026-06-31',
+    '2026-11-31',
+    '2026-13-01',
+    '2026-00-10',
+    '2026-02-00',
+    '29-12-2026',
+  ];
+
+  for (const bad of impossibleDates) {
+    assert.equal(isValidServerCalendarDate(bad), false, `server should reject ${bad}`);
+    assert.equal(isValidClientCalendarDate(bad), false, `client should reject ${bad}`);
+
+    const parsed = parseClaudeReceiptJson(
+      JSON.stringify({
+        merchant_name: 'Toko Contoh',
+        total_amount: '45.000,00',
+        transaction_date: bad,
+        category: 'Belanja',
+      })
+    );
+    assert.equal(parsed.transaction_date, null, `Claude parser must nullify ${bad}`);
+    assert.equal(parsed.total_amount, 45000);
+
+    const normalized = normalizeExtractedReceipt(
+      { merchant_name: 'Toko', total_amount: '45.000', transaction_date: bad, category: 'Belanja' },
+      '2026-12-30'
+    );
+    assert.equal(normalized.transactionDate, '2026-12-30');
+    assert.ok(normalized.missingFields.includes('tanggal struk'));
+
+    const formValidation = validateTransactionInput({
+      amountRaw: '45.000',
+      description: 'Toko',
+      transactionDate: bad,
+      category: 'Belanja',
+      requireCategory: true,
+    });
+    assert.match(formValidation.error, /Tanggal transaksi tidak valid/);
+
+    await assert.rejects(
+      createExpense({
+        userId: 'u1',
+        amount: 45000,
+        description: 'Toko',
+        category: 'Belanja',
+        transactionDate: bad,
+        client: {},
+      }),
+      /Tanggal transaksi tidak valid/
+    );
+  }
+});
+
 test('edge lib.ts: parses and sanitizes Claude receipt JSON responses', () => {
   const fenced = [
     '```json',
     '{',
     '  "merchant_name": "Warung Mbak Sri",',
-    '  "total_amount": "Rp 42.500",',
+    '  "total_amount": "Rp 45.000,00",',
     '  "transaction_date": "2026-12-29",',
     '  "category": "Makanan",',
     '  "confidence": "high"',
@@ -49,18 +175,18 @@ test('edge lib.ts: parses and sanitizes Claude receipt JSON responses', () => {
 
   assert.deepEqual(parseClaudeReceiptJson(fenced), {
     merchant_name: 'Warung Mbak Sri',
-    total_amount: 42500,
+    total_amount: 45000,
     transaction_date: '2026-12-29',
     category: 'Makanan',
     confidence: 'high',
   });
 
-  const unknownCat = parseClaudeReceiptJson(
-    '{"merchant_name":"","total_amount":0,"transaction_date":"29-12-2026","category":"Investasi"}'
+  const ambiguousAmount = parseClaudeReceiptJson(
+    '{"merchant_name":"","total_amount":"45.000,50","transaction_date":"2026-02-31","category":"Investasi"}'
   );
-  assert.equal(unknownCat.total_amount, null);
-  assert.equal(unknownCat.transaction_date, null);
-  assert.equal(unknownCat.category, 'Lainnya');
+  assert.equal(ambiguousAmount.total_amount, null);
+  assert.equal(ambiguousAmount.transaction_date, null);
+  assert.equal(ambiguousAmount.category, 'Lainnya');
 });
 
 test('receipt.js: validates upload files and normalizes missing AI fields', () => {
@@ -69,14 +195,15 @@ test('receipt.js: validates upload files and normalizes missing AI fields', () =
   assert.equal(validateReceiptFile({ type: 'image/jpeg', size: 500000 }), '');
 
   const normalized = normalizeExtractedReceipt(
-    { merchant_name: '', total_amount: null, transaction_date: null, category: 'Belanja' },
+    { merchant_name: '', total_amount: '45,000', transaction_date: null, category: 'Belanja' },
     '2026-12-30'
   );
   assert.equal(normalized.transactionDate, '2026-12-30');
+  assert.equal(normalized.amountDisplay, '');
   assert.deepEqual(normalized.missingFields, ['nama toko', 'total pembayaran', 'tanggal struk']);
 });
 
-test('receiptScanner.js: fetches daily quota and handles Edge Function responses', async () => {
+test('receiptScanner.js: fetches daily quota and handles Edge Function responses safely', async () => {
   const mockQuotaClient = {
     from() {
       const chain = {
@@ -126,16 +253,13 @@ test('receiptScanner.js: fetches daily quota and handles Edge Function responses
   assert.equal(scanned.extracted.amountDisplay, '55.000');
   assert.equal(scanned.quota.remaining, 6);
 
-  const errClient = {
+  const rawInternalErrorClient = {
     functions: {
       async invoke() {
         return {
           data: null,
           error: {
-            message: 'Edge Function returned a non-2xx status code',
-            context: {
-              json: async () => ({ error: 'Kuota pemindaian struk harian telah habis.' }),
-            },
+            message: 'Internal SQL error: relation receipt_scan_logs failed',
           },
         };
       },
@@ -143,7 +267,7 @@ test('receiptScanner.js: fetches daily quota and handles Edge Function responses
   };
 
   await assert.rejects(
-    scanReceiptImage({ file: smallFile, client: errClient }),
-    /Kuota pemindaian struk harian telah habis/
+    scanReceiptImage({ file: smallFile, client: rawInternalErrorClient }),
+    /Gagal memproses pemindaian struk/
   );
 });

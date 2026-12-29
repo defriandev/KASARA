@@ -4,12 +4,30 @@ import {
   MIN_PASSWORD_LENGTH,
 } from './constants.js';
 import { parseRupiahInput } from './currency.js';
+import { isValidCalendarDate } from './date.js';
 
-export function validateAuthCredentials({ email, password, confirmPassword, requireConfirm = false }) {
+export function validateEmailAddress(email) {
   const cleanEmail = String(email ?? '').trim();
   if (!cleanEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
     return 'Masukkan alamat email yang valid.';
   }
+  return '';
+}
+
+export function validatePasswordUpdate({ password, confirmPassword }) {
+  if (String(password ?? '').length < MIN_PASSWORD_LENGTH) {
+    return `Password minimal ${MIN_PASSWORD_LENGTH} karakter.`;
+  }
+  if (password !== confirmPassword) {
+    return 'Konfirmasi password tidak cocok.';
+  }
+  return '';
+}
+
+export function validateAuthCredentials({ email, password, confirmPassword, requireConfirm = false }) {
+  const emailError = validateEmailAddress(email);
+  if (emailError) return emailError;
+
   if (String(password ?? '').length < MIN_PASSWORD_LENGTH) {
     return `Password minimal ${MIN_PASSWORD_LENGTH} karakter.`;
   }
@@ -41,7 +59,7 @@ export function validateTransactionInput({
     };
   }
 
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(String(transactionDate ?? ''))) {
+  if (!isValidCalendarDate(String(transactionDate ?? ''))) {
     return { error: 'Tanggal transaksi tidak valid.' };
   }
 
@@ -54,7 +72,7 @@ export function validateTransactionInput({
     value: {
       amount: parsedAmount,
       description: cleanDescription,
-      transactionDate,
+      transactionDate: String(transactionDate).trim(),
       ...(requireCategory ? { category } : {}),
     },
   };

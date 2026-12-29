@@ -21,6 +21,7 @@ export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
   const [profile, setProfile] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [isPasswordRecovery, setIsPasswordRecovery] = useState(false);
 
   useEffect(() => {
     if (!isSupabaseConfigured) {
@@ -47,8 +48,14 @@ export function AuthProvider({ children }) {
 
     loadSession();
 
-    const { data: listener } = supabase.auth.onAuthStateChange(async (_event, session) => {
+    const { data: listener } = supabase.auth.onAuthStateChange(async (event, session) => {
       if (!mounted) return;
+      if (event === 'PASSWORD_RECOVERY') {
+        setIsPasswordRecovery(true);
+      } else if (event === 'SIGNED_OUT') {
+        setIsPasswordRecovery(false);
+      }
+
       const nextUser = session?.user ?? null;
       setUser(nextUser);
       if (nextUser) {
@@ -118,10 +125,51 @@ export function AuthProvider({ children }) {
     };
   }
 
+  async function requestPasswordReset(email) {
+    const cleanEmail = String(email ?? '').trim();
+    if (!cleanEmail) throw new Error('Email wajib diisi.');
+
+    if (!isSupabaseConfigured) {
+      return { previewResetRequested: true };
+    }
+
+    const redirectTo =
+      typeof window !== 'undefined'
+        ? `${window.location.origin}/reset-password`
+        : undefined;
+
+    const { error } = await supabase.auth.resetPasswordForEmail(cleanEmail, {
+      redirectTo,
+    });
+    if (error) throw new Error(mapAuthError(error));
+
+    return { sent: true };
+  }
+
+  async function updatePassword(newPassword) {
+    if (String(newPassword ?? '').length < MIN_PASSWORD_LENGTH) {
+      throw new Error(`Password minimal ${MIN_PASSWORD_LENGTH} karakter.`);
+    }
+
+    if (!isSupabaseConfigured) {
+      setIsPasswordRecovery(false);
+      return { previewUpdated: true };
+    }
+
+    const { error } = await supabase.auth.updateUser({
+      password: newPassword,
+    });
+    if (error) throw new Error(mapAuthError(error));
+
+    setIsPasswordRecovery(false);
+    return { updated: true };
+  }
+
   async function logout() {
     if (!isSupabaseConfigured) {
       setUser(null);
       setProfile(null);
+      setIsPasswordRecovery(false);
       return;
     }
 
@@ -136,8 +184,11 @@ export function AuthProvider({ children }) {
         profile,
         loading,
         isPreviewMode: !isSupabaseConfigured,
+        isPasswordRecovery,
         login,
         register,
+        requestPasswordReset,
+        updatePassword,
         logout,
       }}
     >

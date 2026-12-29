@@ -19,6 +19,8 @@ export interface ParsedReceipt {
   confidence: 'high' | 'medium' | 'low';
 }
 
+const DATE_PATTERN = /^(\d{4})-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/;
+
 /**
  * Verifies real image format via file header magic bytes (never trusts client MIME alone).
  */
@@ -103,27 +105,64 @@ export function buildClaudeReceiptPrompt(todayJakarta: string): string {
   ].join('\n');
 }
 
-function normalizePositiveInt(value: unknown): number | null {
+/**
+ * Validates that YYYY-MM-DD is a real calendar date (rejects e.g. 2026-02-31 or 2026-02-29).
+ */
+export function isValidCalendarDate(value: unknown): boolean {
+  if (typeof value !== 'string') return false;
+  const trimmed = value.trim();
+  const match = DATE_PATTERN.exec(trimmed);
+  if (!match) return false;
+
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  const day = Number(match[3]);
+  const utc = new Date(Date.UTC(year, month - 1, day));
+
+  return (
+    utc.getUTCFullYear() === year &&
+    utc.getUTCMonth() === month - 1 &&
+    utc.getUTCDate() === day
+  );
+}
+
+/**
+ * Strictly parses positive integer Rupiah values:
+ * Accepts: 45000, "45000", "45.000", "Rp 45.000", "45.000,00", "Rp 45.000,00", "45000,00".
+ * Rejects ambiguous or fractional formats (e.g. "45,000", "45.00", "45.5", "45.000,50") -> null.
+ */
+export function parseReceiptAmount(value: unknown): number | null {
   if (typeof value === 'number') {
-    const rounded = Math.round(value);
-    return Number.isSafeInteger(rounded) && rounded > 0 ? rounded : null;
+    return Number.isSafeInteger(value) && value > 0 ? value : null;
   }
-  if (typeof value === 'string') {
-    const digits = value.replace(/[^\d]/g, '');
-    if (!digits) return null;
-    const parsed = Number(digits);
-    return Number.isSafeInteger(parsed) && parsed > 0 ? parsed : null;
+  if (typeof value !== 'string') return null;
+
+  const trimmed = value.trim();
+  if (!trimmed) return null;
+
+  const withoutPrefix = trimmed.replace(/^(?:Rp\.?|IDR)\s*/i, '');
+  if (!withoutPrefix) return null;
+
+  const withoutZeroCents = withoutPrefix.replace(/,00$/, '');
+  if (!withoutZeroCents) return null;
+
+  let digits: string | null = null;
+  if (/^[1-9]\d*$/.test(withoutZeroCents)) {
+    digits = withoutZeroCents;
+  } else if (/^[1-9]\d{0,2}(\.\d{3})+$/.test(withoutZeroCents)) {
+    digits = withoutZeroCents.replace(/\./g, '');
+  } else {
+    return null;
   }
-  return null;
+
+  const parsed = Number(digits);
+  return Number.isSafeInteger(parsed) && parsed > 0 ? parsed : null;
 }
 
 function normalizeDate(value: unknown): string | null {
   if (typeof value !== 'string') return null;
   const trimmed = value.trim();
-  if (!/^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(trimmed)) {
-    return null;
-  }
-  return trimmed;
+  return isValidCalendarDate(trimmed) ? trimmed : null;
 }
 
 function normalizeCategory(value: unknown): ExpenseCategory {
@@ -134,6 +173,30 @@ function normalizeCategory(value: unknown): ExpenseCategory {
     if (matched) return matched;
   }
   return 'Lainnya';
+}
+
+export function checkClaudeStopReason(stopReason: unknown): {
+  ok: boolean;
+  status: number;
+  userError: string;
+} {
+  if (stopReason === 'refusal') {
+    return {
+      ok: false,
+      status: 422,
+      userError:
+        'Gambar tidak dapat diproses. Pastikan foto hanya menampilkan struk belanja yang jelas.',
+    };
+  }
+  if (stopReason === 'max_tokens') {
+    return {
+      ok: false,
+      status: 502,
+      userError:
+        'Pembacaan struk tidak selesai. Silakan foto ulang lebih jelas atau catat manual.',
+    };
+  }
+  return { ok: true, status: 200, userError: '' };
 }
 
 /**
@@ -156,7 +219,7 @@ export function parseClaudeReceiptJson(rawText: string): ParsedReceipt {
 
   const rawMerchant = String(parsed.merchant_name ?? '').trim();
   const merchant_name = rawMerchant.slice(0, 120);
-  const total_amount = normalizePositiveInt(parsed.total_amount);
+  const total_amount = parseReceiptAmount(parsed.total_amount);
   const transaction_date = normalizeDate(parsed.transaction_date);
   const category = normalizeCategory(parsed.category);
   const rawConf = String(parsed.confidence ?? 'medium').toLowerCase();

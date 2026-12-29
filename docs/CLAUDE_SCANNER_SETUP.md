@@ -12,7 +12,7 @@ Dokumen ini menjelaskan cara mengaktifkan Supabase Edge Function `scan-receipt` 
 ---
 
 ## 2. Deploy Edge Function via Supabase CLI
-Pastikan `Phase 4` (tabel & RLS pada [001_initial_schema.sql](../supabase/migrations/001_initial_schema.sql)) sudah dijalankan terlebih dahulu.
+Pastikan seluruh migrasi database ([001_initial_schema.sql](../supabase/migrations/001_initial_schema.sql), [002_monthly_summary_rpc.sql](../supabase/migrations/002_monthly_summary_rpc.sql), dan [003_claim_receipt_scan_rpc.sql](../supabase/migrations/003_claim_receipt_scan_rpc.sql)) sudah dijalankan terlebih dahulu.
 
 ```powershell
 # 1. Login & hubungkan ke project Supabase Anda
@@ -22,14 +22,22 @@ npx supabase link --project-ref <PROJECT_REF_ANDA>
 # 2. Set secrets server-side (API key Claude hanya di server)
 npx supabase secrets set ANTHROPIC_API_KEY=sk-ant-...
 npx supabase secrets set SCAN_DAILY_LIMIT=10
+npx supabase secrets set SCAN_DAILY_TOTAL_LIMIT=20
 npx supabase secrets set MAX_RECEIPT_SIZE_BYTES=5242880
-# Opsional: sesuaikan model atau origin domain produksi
-# npx supabase secrets set ANTHROPIC_MODEL=claude-sonnet-5-6
-# npx supabase secrets set ALLOWED_ORIGIN=https://kasara.vercel.app
 
-# 3. Deploy Edge Function scan-receipt
+# 3. WAJIB di produksi: batasi CORS ke origin frontend Anda agar tidak memakai '*'
+npx supabase secrets set ALLOWED_ORIGIN=https://kasara-app.vercel.app
+
+# Opsional: sesuaikan model Claude
+# npx supabase secrets set ANTHROPIC_MODEL=claude-sonnet-5-6
+
+# 4. Deploy Edge Function scan-receipt
 npx supabase functions deploy scan-receipt
 ```
+
+### Catatan Keamanan CORS (`ALLOWED_ORIGIN`)
+- Jika `ALLOWED_ORIGIN` tidak diset, Edge Function memakai fallback `*` khusus untuk memudahkan pengujian lokal dan mencatat peringatan pada log fungsi.
+- Untuk lingkungan produksi/staging publik, **wajib** set `ALLOWED_ORIGIN` ke origin HTTPS tepat tempat frontend di-host (tanpa trailing slash, misalnya `https://kasara-app.vercel.app`) agar browser dari domain pihak ketiga ditolak oleh kebijakan CORS.
 
 ---
 
