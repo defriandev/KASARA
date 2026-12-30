@@ -10,6 +10,7 @@ export const VALID_EXPENSE_CATEGORIES = [
 
 export type ExpenseCategory = (typeof VALID_EXPENSE_CATEGORIES)[number];
 export type AllowedImageMime = 'image/jpeg' | 'image/png' | 'image/webp';
+export type AiProvider = 'anthropic' | 'gemini';
 
 export interface ParsedReceipt {
   merchant_name: string;
@@ -175,12 +176,25 @@ function normalizeCategory(value: unknown): ExpenseCategory {
   return 'Lainnya';
 }
 
-export function checkClaudeStopReason(stopReason: unknown): {
+export interface AiInterruptionResult {
   ok: boolean;
   status: number;
   userError: string;
-} {
-  if (stopReason === 'refusal') {
+}
+
+const GEMINI_REFUSAL_FINISH_REASONS = new Set([
+  'SAFETY',
+  'RECITATION',
+  'PROHIBITED_CONTENT',
+  'BLOCKLIST',
+  'IMAGE_SAFETY',
+  'SPII',
+]);
+
+function mapInterruptionOutcome(
+  kind: 'ok' | 'refusal' | 'incomplete'
+): AiInterruptionResult {
+  if (kind === 'refusal') {
     return {
       ok: false,
       status: 422,
@@ -188,7 +202,7 @@ export function checkClaudeStopReason(stopReason: unknown): {
         'Gambar tidak dapat diproses. Pastikan foto hanya menampilkan struk belanja yang jelas.',
     };
   }
-  if (stopReason === 'max_tokens') {
+  if (kind === 'incomplete') {
     return {
       ok: false,
       status: 502,
@@ -200,9 +214,81 @@ export function checkClaudeStopReason(stopReason: unknown): {
 }
 
 /**
- * Extracts and sanitizes structured receipt JSON returned by Claude Messages API.
+ * Selects active AI provider for scan-receipt: explicit AI_PROVIDER wins,
+ * otherwise prefers Gemini when only GEMINI_API_KEY is set or Claude otherwise.
  */
-export function parseClaudeReceiptJson(rawText: string): ParsedReceipt {
+export function resolveAiProvider(params: {
+  providerEnv?: string;
+  anthropicApiKey?: string;
+  geminiApiKey?: string;
+}): AiProvider | null {
+  const normalized = String(params.providerEnv ?? '').trim().toLowerCase();
+  const hasAnthropic = Boolean(String(params.anthropicApiKey ?? '').trim());
+  const hasGemini = Boolean(String(params.geminiApiKey ?? '').trim());
+
+  if (normalized === 'gemini') {
+    return hasGemini ? 'gemini' : null;
+  }
+  if (normalized === 'anthropic' || normalized === 'claude') {
+    return hasAnthropic ? 'anthropic' : null;
+  }
+  if (normalized) {
+    return null;
+  }
+  if (hasGemini && !hasAnthropic) {
+    return 'gemini';
+  }
+  if (hasAnthropic) {
+    return 'anthropic';
+  }
+  return null;
+}
+
+export function checkClaudeStopReason(stopReason: unknown): AiInterruptionResult {
+  if (stopReason === 'refusal') return mapInterruptionOutcome('refusal');
+  if (stopReason === 'max_tokens') return mapInterruptionOutcome('incomplete');
+  return mapInterruptionOutcome('ok');
+}
+
+export function checkGeminiFinishReason(
+  finishReason: unknown,
+  promptBlockReason?: unknown
+): AiInterruptionResult {
+  if (typeof promptBlockReason === 'string' && promptBlockReason.trim()) {
+    return mapInterruptionOutcome('refusal');
+  }
+  const normalized = typeof finishReason === 'string' ? finishReason.trim().toUpperCase() : '';
+  if (!normalized || normalized === 'STOP') {
+    return mapInterruptionOutcome('ok');
+  }
+  if (GEMINI_REFUSAL_FINISH_REASONS.has(normalized)) {
+    return mapInterruptionOutcome('refusal');
+  }
+  return mapInterruptionOutcome('incomplete');
+}
+
+export function extractGeminiResponseText(body: {
+  candidates?: Array<{
+    content?: { parts?: Array<{ text?: string; thought?: boolean }> };
+  }>;
+}): string {
+  const parts = body?.candidates?.[0]?.content?.parts ?? [];
+  const text = parts
+    .filter((part) => !part?.thought && typeof part?.text === 'string')
+    .map((part) => part.text ?? '')
+    .join('\n')
+    .trim();
+
+  if (!text) {
+    throw new Error('Respons Gemini tidak mengandung teks JSON.');
+  }
+  return text;
+}
+
+/**
+ * Extracts and sanitizes structured receipt JSON returned by AI Messages/GenerateContent APIs.
+ */
+export function parseReceiptJson(rawText: string): ParsedReceipt {
   const cleaned = String(rawText ?? '')
     .trim()
     .replace(/^```(?:json)?\s*/i, '')
@@ -234,3 +320,5 @@ export function parseClaudeReceiptJson(rawText: string): ParsedReceipt {
     confidence,
   };
 }
+
+export const parseClaudeReceiptJson = parseReceiptJson;

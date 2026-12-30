@@ -2,11 +2,14 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   checkClaudeStopReason,
+  checkGeminiFinishReason,
   detectImageMediaType,
+  extractGeminiResponseText,
   getJakartaDayStartIso,
   isValidCalendarDate as isValidServerCalendarDate,
   parseClaudeReceiptJson,
   parseReceiptAmount,
+  resolveAiProvider,
   uint8ArrayToBase64,
 } from '../supabase/functions/scan-receipt/lib.ts';
 import { parseRupiahInput } from '../src/lib/currency.js';
@@ -270,4 +273,65 @@ test('receiptScanner.js: fetches daily quota and handles Edge Function responses
     scanReceiptImage({ file: smallFile, client: rawInternalErrorClient }),
     /Gagal memproses pemindaian struk/
   );
+});
+
+test('edge lib.ts: resolves AI provider safely between Gemini and Claude', () => {
+  assert.equal(resolveAiProvider({ geminiApiKey: 'AIzaTest' }), 'gemini');
+  assert.equal(resolveAiProvider({ anthropicApiKey: 'sk-ant-test' }), 'anthropic');
+  assert.equal(
+    resolveAiProvider({
+      providerEnv: 'gemini',
+      anthropicApiKey: 'sk-ant-test',
+      geminiApiKey: 'AIzaTest',
+    }),
+    'gemini'
+  );
+  assert.equal(
+    resolveAiProvider({ providerEnv: 'gemini', anthropicApiKey: 'sk-ant-test' }),
+    null
+  );
+  assert.equal(resolveAiProvider({ providerEnv: 'unknown', geminiApiKey: 'AIzaTest' }), null);
+  assert.equal(resolveAiProvider({}), null);
+});
+
+test('edge lib.ts: handles Gemini finishReason, blockReason, and thought-filtered response text', () => {
+  assert.equal(checkGeminiFinishReason('STOP').ok, true);
+
+  const maxTokens = checkGeminiFinishReason('MAX_TOKENS');
+  assert.equal(maxTokens.ok, false);
+  assert.equal(maxTokens.status, 502);
+
+  const safety = checkGeminiFinishReason('SAFETY');
+  assert.equal(safety.ok, false);
+  assert.equal(safety.status, 422);
+
+  const promptBlocked = checkGeminiFinishReason(undefined, 'PROHIBITED_CONTENT');
+  assert.equal(promptBlocked.ok, false);
+  assert.equal(promptBlocked.status, 422);
+
+  const text = extractGeminiResponseText({
+    candidates: [
+      {
+        content: {
+          parts: [
+            { thought: true, text: 'internal reasoning' },
+            {
+              text: '{"merchant_name":"Kopi Kenangan","total_amount":28000,"transaction_date":"2026-12-30","category":"Makanan","confidence":"high"}',
+            },
+          ],
+        },
+      },
+    ],
+  });
+
+  const parsed = parseClaudeReceiptJson(text);
+  assert.deepEqual(parsed, {
+    merchant_name: 'Kopi Kenangan',
+    total_amount: 28000,
+    transaction_date: '2026-12-30',
+    category: 'Makanan',
+    confidence: 'high',
+  });
+
+  assert.throws(() => extractGeminiResponseText({ candidates: [] }), /tidak mengandung teks JSON/i);
 });

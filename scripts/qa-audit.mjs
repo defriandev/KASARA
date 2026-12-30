@@ -49,8 +49,11 @@ check('Build output dist/ exists', () => {
 check('No server secrets or private keys leaked into src/ or dist/', () => {
   const forbiddenPatterns = [
     /ANTHROPIC_API_KEY/,
+    /GEMINI_API_KEY/,
     /SUPABASE_SERVICE_ROLE_KEY/,
     /sk-ant-[a-zA-Z0-9_-]{10,}/,
+    /AIza[0-9A-Za-z_-]{20,}/,
+    /AQ\.[A-Za-z0-9_-]{20,}/,
   ];
   const filesToScan = [
     ...walkFiles(path.join(rootDir, 'src')),

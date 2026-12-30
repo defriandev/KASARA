@@ -2,9 +2,14 @@ import { createClient } from 'npm:@supabase/supabase-js@2';
 import {
   buildClaudeReceiptPrompt,
   checkClaudeStopReason,
+  checkGeminiFinishReason,
   detectImageMediaType,
-  parseClaudeReceiptJson,
+  extractGeminiResponseText,
+  parseReceiptJson,
+  resolveAiProvider,
   uint8ArrayToBase64,
+  VALID_EXPENSE_CATEGORIES,
+  type AllowedImageMime,
 } from './lib.ts';
 
 const DEFAULT_DAILY_ACTIVE_LIMIT = 10;
@@ -12,6 +17,7 @@ const DEFAULT_DAILY_TOTAL_LIMIT = 20;
 const DEFAULT_MAX_BYTES = 5 * 1024 * 1024;
 const DEFAULT_ANTHROPIC_MODEL = 'claude-sonnet-5-6';
 const DEFAULT_ANTHROPIC_VERSION = '2026-10-21';
+const DEFAULT_GEMINI_MODEL = 'gemini-3.8-flash';
 
 const configuredAllowedOrigin = Deno.env.get('ALLOWED_ORIGIN')?.trim() || '';
 if (!configuredAllowedOrigin) {
@@ -39,6 +45,218 @@ function jsonResponse(payload: Record<string, unknown>, status = 200) {
   });
 }
 
+type AdminClient = ReturnType<typeof createClient>;
+
+async function markScanFailed(adminClient: AdminClient, logId: string | null) {
+  if (!logId) return;
+  await adminClient
+    .from('receipt_scan_logs')
+    .update({ status: 'failed' })
+    .eq('id', logId);
+}
+
+type ProviderScanResult =
+  | { ok: true; text: string }
+  | { ok: false; status: number; userError: string };
+
+async function mapUpstreamHttpFailure(
+  providerName: string,
+  resp: Response,
+  userId: string,
+  logId: string | null
+): Promise<ProviderScanResult> {
+  const errorBody = await resp.text().catch(() => '');
+  console.error(`[scan-receipt] ${providerName} API HTTP error`, {
+    userId,
+    logId,
+    status: resp.status,
+    body: errorBody.slice(0, 500),
+  });
+  if (resp.status === 429) {
+    return {
+      ok: false,
+      status: 503,
+      userError: 'Layanan pemindai AI sedang sibuk. Silakan coba beberapa saat lagi atau catat manual.',
+    };
+  }
+  return {
+    ok: false,
+    status: 502,
+    userError: 'Gagal memproses gambar struk saat ini. Silakan coba lagi atau catat manual.',
+  };
+}
+
+async function callClaudeScanner(params: {
+  apiKey: string;
+  model: string;
+  version: string;
+  detectedMime: AllowedImageMime;
+  base64Image: string;
+  prompt: string;
+  userId: string;
+  logId: string | null;
+}): Promise<ProviderScanResult> {
+  const resp = await fetch('https://api.anthropic.com/v1/messages', {
+    method: 'POST',
+    headers: {
+      'content-type': 'application/json',
+      'x-api-key': params.apiKey,
+      'anthropic-version': params.version,
+    },
+    body: JSON.stringify({
+      model: params.model,
+      max_tokens: 4096,
+      output_config: {
+        effort: 'low',
+      },
+      messages: [
+        {
+          role: 'user',
+          content: [
+            {
+              type: 'image',
+              source: {
+                type: 'base64',
+                media_type: params.detectedMime,
+                data: params.base64Image,
+              },
+            },
+            {
+              type: 'text',
+              text: params.prompt,
+            },
+          ],
+        },
+      ],
+    }),
+  });
+
+  if (!resp.ok) {
+    return mapUpstreamHttpFailure('Claude', resp, params.userId, params.logId);
+  }
+
+  const body = (await resp.json()) as {
+    stop_reason?: string;
+    stop_details?: unknown;
+    content?: Array<{ type?: string; text?: string }>;
+  };
+
+  const stopCheck = checkClaudeStopReason(body.stop_reason);
+  if (!stopCheck.ok) {
+    console.warn('[scan-receipt] Claude stopped abnormally', {
+      userId: params.userId,
+      logId: params.logId,
+      stopReason: body.stop_reason ?? null,
+      stopDetails: body.stop_details ?? null,
+    });
+    return { ok: false, status: stopCheck.status, userError: stopCheck.userError };
+  }
+
+  const text = (body.content ?? [])
+    .filter((block) => block.type === 'text')
+    .map((block) => block.text ?? '')
+    .join('\n');
+
+  return { ok: true, text };
+}
+
+async function callGeminiScanner(params: {
+  apiKey: string;
+  model: string;
+  detectedMime: AllowedImageMime;
+  base64Image: string;
+  prompt: string;
+  userId: string;
+  logId: string | null;
+}): Promise<ProviderScanResult> {
+  const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
+    params.model
+  )}:generateContent`;
+
+  const resp = await fetch(endpoint, {
+    method: 'POST',
+    headers: {
+      'content-type': 'application/json',
+      'x-goog-api-key': params.apiKey,
+    },
+    body: JSON.stringify({
+      contents: [
+        {
+          role: 'user',
+          parts: [
+            {
+              inline_data: {
+                mime_type: params.detectedMime,
+                data: params.base64Image,
+              },
+            },
+            {
+              text: params.prompt,
+            },
+          ],
+        },
+      ],
+      generationConfig: {
+        maxOutputTokens: 4096,
+        responseMimeType: 'application/json',
+        thinkingConfig: {
+          thinkingLevel: 'LOW',
+        },
+        responseSchema: {
+          type: 'OBJECT',
+          properties: {
+            merchant_name: { type: 'STRING' },
+            total_amount: { type: 'INTEGER', nullable: true },
+            transaction_date: { type: 'STRING', nullable: true },
+            category: {
+              type: 'STRING',
+              enum: [...VALID_EXPENSE_CATEGORIES],
+            },
+            confidence: {
+              type: 'STRING',
+              enum: ['high', 'medium', 'low'],
+            },
+          },
+          required: [
+            'merchant_name',
+            'total_amount',
+            'transaction_date',
+            'category',
+            'confidence',
+          ],
+        },
+      },
+    }),
+  });
+
+  if (!resp.ok) {
+    return mapUpstreamHttpFailure('Gemini', resp, params.userId, params.logId);
+  }
+
+  const body = (await resp.json()) as {
+    promptFeedback?: { blockReason?: string };
+    candidates?: Array<{
+      finishReason?: string;
+      content?: { parts?: Array<{ text?: string; thought?: boolean }> };
+    }>;
+  };
+
+  const finishReason = body.candidates?.[0]?.finishReason;
+  const blockReason = body.promptFeedback?.blockReason;
+  const finishCheck = checkGeminiFinishReason(finishReason, blockReason);
+  if (!finishCheck.ok) {
+    console.warn('[scan-receipt] Gemini stopped abnormally', {
+      userId: params.userId,
+      logId: params.logId,
+      finishReason: finishReason ?? null,
+      blockReason: blockReason ?? null,
+    });
+    return { ok: false, status: finishCheck.status, userError: finishCheck.userError };
+  }
+
+  return { ok: true, text: extractGeminiResponseText(body) };
+}
+
 Deno.serve(async (req: Request) => {
   if (req.method === 'OPTIONS') {
     return new Response('ok', { headers: buildCorsHeaders() });
@@ -51,10 +269,24 @@ Deno.serve(async (req: Request) => {
   const supabaseUrl = Deno.env.get('SUPABASE_URL') ?? '';
   const supabaseAnonKey = Deno.env.get('SUPABASE_ANON_KEY') ?? '';
   const serviceRoleKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '';
-  const anthropicApiKey = Deno.env.get('ANTHROPIC_API_KEY') ?? '';
+  const anthropicApiKey = Deno.env.get('ANTHROPIC_API_KEY')?.trim() ?? '';
+  const geminiApiKey = Deno.env.get('GEMINI_API_KEY')?.trim() ?? '';
+  const aiProviderEnv = Deno.env.get('AI_PROVIDER')?.trim() ?? '';
+  const activeProvider = resolveAiProvider({
+    providerEnv: aiProviderEnv,
+    anthropicApiKey,
+    geminiApiKey,
+  });
 
-  if (!supabaseUrl || !supabaseAnonKey || !serviceRoleKey || !anthropicApiKey) {
-    console.error('[scan-receipt] Missing required server environment variables');
+  if (!supabaseUrl || !supabaseAnonKey || !serviceRoleKey || !activeProvider) {
+    console.error('[scan-receipt] Missing required server environment variables', {
+      hasUrl: Boolean(supabaseUrl),
+      hasAnon: Boolean(supabaseAnonKey),
+      hasServiceRole: Boolean(serviceRoleKey),
+      aiProviderEnv: aiProviderEnv || 'auto',
+      hasAnthropicKey: Boolean(anthropicApiKey),
+      hasGeminiKey: Boolean(geminiApiKey),
+    });
     return jsonResponse(
       { error: 'Layanan pemindai struk sedang tidak tersedia.' },
       500
@@ -93,6 +325,7 @@ Deno.serve(async (req: Request) => {
   const anthropicModel = Deno.env.get('ANTHROPIC_MODEL')?.trim() || DEFAULT_ANTHROPIC_MODEL;
   const anthropicVersion =
     Deno.env.get('ANTHROPIC_VERSION')?.trim() || DEFAULT_ANTHROPIC_VERSION;
+  const geminiModel = Deno.env.get('GEMINI_MODEL')?.trim() || DEFAULT_GEMINI_MODEL;
 
   let file: File | null = null;
   let rawBytes: Uint8Array | null = null;
@@ -190,7 +423,7 @@ Deno.serve(async (req: Request) => {
 
     logId = claim.log_id;
 
-    // 4. Convert buffer to base64 in memory and call Claude Messages API
+    // 4. Convert buffer to base64 in memory and call configured AI scanner
     base64Image = uint8ArrayToBase64(rawBytes);
     const todayJakarta = new Intl.DateTimeFormat('en-CA', {
       timeZone: 'Asia/Jakarta',
@@ -198,87 +431,36 @@ Deno.serve(async (req: Request) => {
       month: '2-digit',
       day: '2-digit',
     }).format(new Date());
+    const prompt = buildClaudeReceiptPrompt(todayJakarta);
 
-    const claudeResp = await fetch('https://api.anthropic.com/v1/messages', {
-      method: 'POST',
-      headers: {
-        'content-type': 'application/json',
-        'x-api-key': anthropicApiKey,
-        'anthropic-version': anthropicVersion,
-      },
-      body: JSON.stringify({
-        model: anthropicModel,
-        max_tokens: 4096,
-        output_config: {
-          effort: 'low',
-        },
-        messages: [
-          {
-            role: 'user',
-            content: [
-              {
-                type: 'image',
-                source: {
-                  type: 'base64',
-                  media_type: detectedMime,
-                  data: base64Image,
-                },
-              },
-              {
-                type: 'text',
-                text: buildClaudeReceiptPrompt(todayJakarta),
-              },
-            ],
-          },
-        ],
-      }),
-    });
+    const scanResult =
+      activeProvider === 'gemini'
+        ? await callGeminiScanner({
+            apiKey: geminiApiKey,
+            model: geminiModel,
+            detectedMime,
+            base64Image,
+            prompt,
+            userId: user.id,
+            logId,
+          })
+        : await callClaudeScanner({
+            apiKey: anthropicApiKey,
+            model: anthropicModel,
+            version: anthropicVersion,
+            detectedMime,
+            base64Image,
+            prompt,
+            userId: user.id,
+            logId,
+          });
 
-    if (!claudeResp.ok) {
-      const errorBody = await claudeResp.text().catch(() => '');
-      console.error('[scan-receipt] Claude API HTTP error', {
-        userId: user.id,
-        logId,
-        status: claudeResp.status,
-        body: errorBody.slice(0, 500),
-      });
-      await adminClient
-        .from('receipt_scan_logs')
-        .update({ status: 'failed' })
-        .eq('id', logId);
-      return jsonResponse(
-        { error: 'Gagal memproses gambar struk saat ini. Silakan coba lagi atau catat manual.' },
-        502
-      );
+    if (!scanResult.ok) {
+      await markScanFailed(adminClient, logId);
+      return jsonResponse({ error: scanResult.userError }, scanResult.status);
     }
 
-    const claudeBody = (await claudeResp.json()) as {
-      stop_reason?: string;
-      stop_details?: unknown;
-      content?: Array<{ type?: string; text?: string }>;
-    };
-
-    const stopCheck = checkClaudeStopReason(claudeBody.stop_reason);
-    if (!stopCheck.ok) {
-      console.warn('[scan-receipt] Claude stopped abnormally', {
-        userId: user.id,
-        logId,
-        stopReason: claudeBody.stop_reason ?? null,
-        stopDetails: claudeBody.stop_details ?? null,
-      });
-      await adminClient
-        .from('receipt_scan_logs')
-        .update({ status: 'failed' })
-        .eq('id', logId);
-      return jsonResponse({ error: stopCheck.userError }, stopCheck.status);
-    }
-
-    const textContent = (claudeBody.content ?? [])
-      .filter((block) => block.type === 'text')
-      .map((block) => block.text ?? '')
-      .join('\n');
-
-    const extracted = parseClaudeReceiptJson(textContent);
+    const extracted = parseReceiptJson(scanResult.text);
 
     await adminClient
       .from('receipt_scan_logs')
@@ -299,12 +481,7 @@ Deno.serve(async (req: Request) => {
       logId,
       error: err instanceof Error ? err.message : String(err),
     });
-    if (logId) {
-      await adminClient
-        .from('receipt_scan_logs')
-        .update({ status: 'failed' })
-        .eq('id', logId);
-    }
+    await markScanFailed(adminClient, logId);
     return jsonResponse(
       { error: 'Terjadi kesalahan saat memindai struk. Silakan coba lagi atau catat manual.' },
       500
