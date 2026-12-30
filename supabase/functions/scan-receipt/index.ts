@@ -12,12 +12,21 @@ import {
   type AllowedImageMime,
 } from './lib.ts';
 
+
 const DEFAULT_DAILY_ACTIVE_LIMIT = 10;
 const DEFAULT_DAILY_TOTAL_LIMIT = 20;
 const DEFAULT_MAX_BYTES = 5 * 1024 * 1024;
 const DEFAULT_ANTHROPIC_MODEL = 'claude-sonnet-5-6';
 const DEFAULT_ANTHROPIC_VERSION = '2026-10-21';
 const DEFAULT_GEMINI_MODEL = 'gemini-3.8-flash';
+const UPSTREAM_AI_TIMEOUT_MS = 45_000;
+const DENO_CLIENT_OPTIONS = {
+  auth: {
+    persistSession: false,
+    autoRefreshToken: false,
+    detectSessionInUrl: false,
+  },
+};
 
 const configuredAllowedOrigin = Deno.env.get('ALLOWED_ORIGIN')?.trim() || '';
 if (!configuredAllowedOrigin) {
@@ -98,6 +107,7 @@ async function callClaudeScanner(params: {
 }): Promise<ProviderScanResult> {
   const resp = await fetch('https://api.anthropic.com/v1/messages', {
     method: 'POST',
+    signal: AbortSignal.timeout(UPSTREAM_AI_TIMEOUT_MS),
     headers: {
       'content-type': 'application/json',
       'x-api-key': params.apiKey,
@@ -175,6 +185,7 @@ async function callGeminiScanner(params: {
 
   const resp = await fetch(endpoint, {
     method: 'POST',
+    signal: AbortSignal.timeout(UPSTREAM_AI_TIMEOUT_MS),
     headers: {
       'content-type': 'application/json',
       'x-goog-api-key': params.apiKey,
@@ -293,46 +304,50 @@ Deno.serve(async (req: Request) => {
     );
   }
 
-  const authHeader = req.headers.get('Authorization') ?? '';
-  if (!authHeader.startsWith('Bearer ')) {
-    console.warn('[scan-receipt] Missing Bearer authorization header');
-    return jsonResponse({ error: 'Sesi tidak valid. Silakan masuk kembali.' }, 401);
-  }
-  const token = authHeader.slice('Bearer '.length).trim();
-
-  // 1. Validate caller identity via user JWT
-  const userClient = createClient(supabaseUrl, supabaseAnonKey, {
-    global: { headers: { Authorization: authHeader } },
-  });
-  const {
-    data: { user },
-    error: authError,
-  } = await userClient.auth.getUser(token);
-
-  if (authError || !user) {
-    console.warn('[scan-receipt] Invalid user JWT', {
-      message: authError?.message ?? 'missing user',
-    });
-    return jsonResponse({ error: 'Sesi tidak valid. Silakan masuk kembali.' }, 401);
-  }
-
-  const adminClient = createClient(supabaseUrl, serviceRoleKey);
-  const dailyActiveLimit =
-    Number(Deno.env.get('SCAN_DAILY_LIMIT')) || DEFAULT_DAILY_ACTIVE_LIMIT;
-  const dailyTotalLimit =
-    Number(Deno.env.get('SCAN_DAILY_TOTAL_LIMIT')) || DEFAULT_DAILY_TOTAL_LIMIT;
-  const maxBytes = Number(Deno.env.get('MAX_RECEIPT_SIZE_BYTES')) || DEFAULT_MAX_BYTES;
-  const anthropicModel = Deno.env.get('ANTHROPIC_MODEL')?.trim() || DEFAULT_ANTHROPIC_MODEL;
-  const anthropicVersion =
-    Deno.env.get('ANTHROPIC_VERSION')?.trim() || DEFAULT_ANTHROPIC_VERSION;
-  const geminiModel = Deno.env.get('GEMINI_MODEL')?.trim() || DEFAULT_GEMINI_MODEL;
-
+  let adminClient: AdminClient | null = null;
+  let userId: string | null = null;
   let file: File | null = null;
   let rawBytes: Uint8Array | null = null;
   let base64Image: string | null = null;
   let logId: string | null = null;
 
   try {
+    const authHeader = req.headers.get('Authorization') ?? '';
+    if (!authHeader.startsWith('Bearer ')) {
+      console.warn('[scan-receipt] Missing Bearer authorization header');
+      return jsonResponse({ error: 'Sesi tidak valid. Silakan masuk kembali.' }, 401);
+    }
+    const token = authHeader.slice('Bearer '.length).trim();
+
+    // 1. Validate caller identity via user JWT
+    const userClient = createClient(supabaseUrl, supabaseAnonKey, {
+      ...DENO_CLIENT_OPTIONS,
+      global: { headers: { Authorization: authHeader } },
+    });
+    const {
+      data: { user },
+      error: authError,
+    } = await userClient.auth.getUser(token);
+
+    if (authError || !user) {
+      console.warn('[scan-receipt] Invalid user JWT', {
+        message: authError?.message ?? 'missing user',
+      });
+      return jsonResponse({ error: 'Sesi tidak valid. Silakan masuk kembali.' }, 401);
+    }
+
+    userId = user.id;
+    adminClient = createClient(supabaseUrl, serviceRoleKey, DENO_CLIENT_OPTIONS);
+    const dailyActiveLimit =
+      Number(Deno.env.get('SCAN_DAILY_LIMIT')) || DEFAULT_DAILY_ACTIVE_LIMIT;
+    const dailyTotalLimit =
+      Number(Deno.env.get('SCAN_DAILY_TOTAL_LIMIT')) || DEFAULT_DAILY_TOTAL_LIMIT;
+    const maxBytes = Number(Deno.env.get('MAX_RECEIPT_SIZE_BYTES')) || DEFAULT_MAX_BYTES;
+    const anthropicModel = Deno.env.get('ANTHROPIC_MODEL')?.trim() || DEFAULT_ANTHROPIC_MODEL;
+    const anthropicVersion =
+      Deno.env.get('ANTHROPIC_VERSION')?.trim() || DEFAULT_ANTHROPIC_VERSION;
+    const geminiModel = Deno.env.get('GEMINI_MODEL')?.trim() || DEFAULT_GEMINI_MODEL;
+
     // 2. Parse multipart image & validate size + magic bytes before claiming quota
     const formData = await req.formData();
     const entry = formData.get('receipt');
@@ -477,14 +492,22 @@ Deno.serve(async (req: Request) => {
     });
   } catch (err) {
     console.error('[scan-receipt] Unhandled scan failure', {
-      userId: user.id,
+      userId,
       logId,
+      name: err instanceof Error ? err.name : 'UnknownError',
       error: err instanceof Error ? err.message : String(err),
     });
-    await markScanFailed(adminClient, logId);
+    if (adminClient) {
+      await markScanFailed(adminClient, logId);
+    }
+    const isTimeout = err instanceof Error && err.name === 'TimeoutError';
     return jsonResponse(
-      { error: 'Terjadi kesalahan saat memindai struk. Silakan coba lagi atau catat manual.' },
-      500
+      {
+        error: isTimeout
+          ? 'Permintaan ke AI melebihi batas waktu. Silakan coba lagi atau catat manual.'
+          : 'Terjadi kesalahan saat memindai struk. Silakan coba lagi atau catat manual.',
+      },
+      isTimeout ? 504 : 500
     );
   } finally {
     // Explicitly wipe & release temporary image buffers on both success and failure

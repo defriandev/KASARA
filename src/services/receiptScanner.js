@@ -4,6 +4,7 @@ import { normalizeExtractedReceipt, prepareReceiptUpload } from '../lib/receipt.
 import { supabase } from '../lib/supabase.js';
 
 export const DEFAULT_SCAN_DAILY_LIMIT = 10;
+const SCAN_REQUEST_TIMEOUT_MS = 55_000;
 
 export function getJakartaDayStartIso(now = new Date()) {
   const today = getJakartaToday(now);
@@ -44,6 +45,11 @@ export async function fetchRemainingScanQuota({
 }
 
 async function extractFunctionErrorMessage(error) {
+  const causeName = error?.context?.name || error?.name || '';
+  if (causeName === 'AbortError' || causeName === 'TimeoutError') {
+    console.error('[receiptScanner] Edge Function request timed out', error);
+    return 'Pemindaian melebihi batas waktu. Pastikan koneksi stabil lalu coba lagi atau catat manual.';
+  }
   try {
     if (error?.context && typeof error.context.json === 'function') {
       const payload = await error.context.json();
@@ -73,6 +79,7 @@ export async function scanReceiptImage({ file, client = supabase }) {
 
   const { data, error } = await client.functions.invoke('scan-receipt', {
     body: formData,
+    timeout: SCAN_REQUEST_TIMEOUT_MS,
   });
 
   if (error) {
