@@ -1,7 +1,9 @@
 import { useRef, useState } from 'react';
-import { CheckCircle2, Eye, EyeOff, Info } from 'lucide-react';
+import { Eye, EyeOff, Info } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
 import { BrandMark } from '../components/ui/BrandMark.jsx';
+import { IconSwap } from '../components/ui/IconSwap.jsx';
+import { SuccessCheck } from '../components/ui/SuccessCheck.jsx';
 import { Spinner } from '../components/ui/Spinner.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
 import { triggerErrorShake } from '../lib/motion.js';
@@ -100,7 +102,7 @@ export function ResetPasswordPage() {
 
               {successMsg && (
                 <div className="alert alert--success" role="status" style={{ marginBottom: 14 }}>
-                  <CheckCircle2 size={16} strokeWidth={2} style={{ flexShrink: 0, marginTop: 2 }} aria-hidden="true" />
+                  <SuccessCheck size={18} color="var(--color-success)" />
                   <span>{successMsg}</span>
                 </div>
               )}
@@ -127,11 +129,11 @@ export function ResetPasswordPage() {
                       aria-label={showPassword ? 'Sembunyikan password' : 'Lihat password'}
                       onClick={() => setShowPassword((prev) => !prev)}
                     >
-                      {showPassword ? (
-                        <EyeOff size={18} aria-hidden="true" />
-                      ) : (
-                        <Eye size={18} aria-hidden="true" />
-                      )}
+                      <IconSwap
+                        active={showPassword}
+                        iconA={<Eye size={18} aria-hidden="true" />}
+                        iconB={<EyeOff size={18} aria-hidden="true" />}
+                      />
                     </button>
                   </div>
                 </div>

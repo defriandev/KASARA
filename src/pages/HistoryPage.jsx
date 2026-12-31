@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Download, ReceiptText, Search, X } from 'lucide-react';
+import { IconSwap } from '../components/ui/IconSwap.jsx';
+import { SlidingTabs } from '../components/ui/SlidingTabs.jsx';
 import { AppShell } from '../components/layout/AppShell.jsx';
 import { TransactionInspector } from '../components/transactions/TransactionInspector.jsx';
 import { TransactionItem } from '../components/transactions/TransactionItem.jsx';
@@ -113,46 +115,40 @@ export function HistoryPage() {
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
             />
-            {searchQuery ? (
-              <button
-                type="button"
-                className="icon-btn field__input-action t-press t-press--icon t-focus-ring"
-                aria-label="Hapus pencarian"
-                onClick={() => setSearchQuery('')}
-              >
-                <X size={16} strokeWidth={2} aria-hidden="true" />
-              </button>
-            ) : (
-              <span
-                className="icon-btn field__input-action"
-                style={{ pointerEvents: 'none', color: 'var(--color-text-secondary)' }}
-                aria-hidden="true"
-              >
-                <Search size={16} strokeWidth={2} />
-              </span>
-            )}
+            <button
+              type="button"
+              className="icon-btn field__input-action t-press t-press--icon t-focus-ring"
+              aria-label={searchQuery ? 'Hapus pencarian' : 'Fokus ke kolom pencarian'}
+              tabIndex={searchQuery ? 0 : -1}
+              onClick={() => {
+                if (searchQuery) {
+                  setSearchQuery('');
+                } else {
+                  document.getElementById('history-search')?.focus();
+                }
+              }}
+              style={searchQuery ? undefined : { color: 'var(--color-text-secondary)' }}
+            >
+              <IconSwap
+                active={Boolean(searchQuery)}
+                iconA={<Search size={16} strokeWidth={2} />}
+                iconB={<X size={16} strokeWidth={2} />}
+              />
+            </button>
           </div>
         </div>
 
-        <div className="segmented-row" role="tablist" aria-label="Filter tipe transaksi">
-          {TYPE_OPTIONS.map((opt) => (
-            <button
-              key={opt.value}
-              type="button"
-              role="tab"
-              aria-selected={typeFilter === opt.value}
-              className={`seg-btn t-focus-ring${typeFilter === opt.value ? ' is-active' : ''}`}
-              onClick={() => {
-                setTypeFilter(opt.value);
-                if (opt.value === 'income') {
-                  setCategoryFilter('all');
-                }
-              }}
-            >
-              {opt.label}
-            </button>
-          ))}
-        </div>
+        <SlidingTabs
+          options={TYPE_OPTIONS}
+          value={typeFilter}
+          ariaLabel="Filter tipe transaksi"
+          onChange={(nextType) => {
+            setTypeFilter(nextType);
+            if (nextType === 'income') {
+              setCategoryFilter('all');
+            }
+          }}
+        />
 
         <div className="action-grid">
           <div className="field">

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { AlertTriangle, Camera, CheckCircle2, Info, RotateCcw, Sparkles } from 'lucide-react';
+import { AlertTriangle, Camera, Info, RotateCcw, Sparkles } from 'lucide-react';
+import { SuccessCheck } from '../components/ui/SuccessCheck.jsx';
 import { Link, useNavigate } from 'react-router-dom';
 import { AppShell } from '../components/layout/AppShell.jsx';
 import { Spinner } from '../components/ui/Spinner.jsx';
@@ -309,7 +310,12 @@ export function ReceiptScannerPage() {
           )}
           <div className="loading-box">
             <Spinner size={24} label="Membaca struk dengan AI" />
-            <span>Membaca toko, total pembayaran, tanggal, dan kategori...</span>
+            <span
+              className="t-shimmer"
+              data-text="Membaca toko, total pembayaran, tanggal, dan kategori..."
+            >
+              Membaca toko, total pembayaran, tanggal, dan kategori...
+            </span>
           </div>
         </section>
       )}
@@ -344,7 +350,7 @@ export function ReceiptScannerPage() {
 
           {missingFields.length === 0 && !getConfidenceWarning(confidence) && (
             <div className="alert alert--success" role="status">
-              <CheckCircle2 size={16} strokeWidth={2} style={{ flexShrink: 0, marginTop: 2 }} aria-hidden="true" />
+              <SuccessCheck size={18} color="var(--color-success)" />
               <span>
                 {isSimulatedReview
                   ? 'Form pemeriksaan contoh (Simulasi UI — bukan ekstraksi Claude API asli). Periksa sebelum menyimpan.'
