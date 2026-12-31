@@ -2,6 +2,7 @@ import { createContext, useContext, useEffect, useState } from 'react';
 import { MIN_PASSWORD_LENGTH } from '../lib/constants.js';
 import { mapAuthError } from '../lib/errors.js';
 import { isSupabaseConfigured, showPreviewBanner, supabase } from '../lib/supabase.js';
+import { updateProfileDisplayName } from '../services/securityPin.js';
 
 const AuthContext = createContext(null);
 
@@ -9,11 +10,19 @@ async function fetchUserProfile(userId) {
   if (!supabase || !userId) return null;
   const { data, error } = await supabase
     .from('profiles')
-    .select('id, email, created_at')
+    .select('id, email, display_name, created_at')
     .eq('id', userId)
     .maybeSingle();
 
-  if (error) return null;
+  if (error) {
+    // Graceful fallback if Migration 004 (display_name) hasn't been applied yet
+    const fallback = await supabase
+      .from('profiles')
+      .select('id, email, created_at')
+      .eq('id', userId)
+      .maybeSingle();
+    return fallback.error ? null : fallback.data;
+  }
   return data;
 }
 
@@ -177,6 +186,20 @@ export function AuthProvider({ children }) {
     if (error) throw new Error(mapAuthError(error));
   }
 
+  async function updateDisplayName(displayName) {
+    if (!user?.id) throw new Error('Sesi pengguna tidak valid.');
+    const updated = await updateProfileDisplayName({
+      userId: user.id,
+      displayName,
+      client: isSupabaseConfigured ? supabase : null,
+    });
+    setProfile((prev) => ({
+      ...(prev ?? { id: user.id, email: user.email }),
+      ...updated,
+    }));
+    return updated;
+  }
+
   return (
     <AuthContext.Provider
       value={{
@@ -190,6 +213,7 @@ export function AuthProvider({ children }) {
         register,
         requestPasswordReset,
         updatePassword,
+        updateDisplayName,
         logout,
       }}
     >

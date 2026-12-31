@@ -38,10 +38,16 @@ export function mapDatabaseError(error) {
   if (msg.includes('row-level security') || msg.includes('permission denied')) {
     return 'Anda tidak memiliki izin untuk mengakses atau mengubah data ini.';
   }
+  if (msg.includes('duplicate key') || msg.includes('unique constraint')) {
+    return 'Data untuk periode atau kategori ini sudah ada.';
+  }
   if (msg.includes('check constraint') || msg.includes('violates check')) {
     return 'Input tidak memenuhi aturan validasi database.';
   }
-  if (msg.includes('jwt') || msg.includes('not authenticated')) {
+  if (msg.includes('verifikasi password')) {
+    return 'Masukkan password akun Anda saat ini untuk membuat atau mengubah PIN.';
+  }
+  if (msg.includes('jwt') || msg.includes('not authenticated') || msg.includes('autentikasi')) {
     return 'Sesi Anda telah berakhir. Silakan masuk kembali.';
   }
   if (msg.includes('failed to fetch') || msg.includes('network')) {

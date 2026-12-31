@@ -3,6 +3,9 @@ import { ArrowDownLeft, ArrowUpRight, Plus, Wallet } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { AppShell } from '../components/layout/AppShell.jsx';
 import { BalanceCard } from '../components/transactions/BalanceCard.jsx';
+import { BudgetFormSheet } from '../components/transactions/BudgetFormSheet.jsx';
+import { BudgetOverviewCard } from '../components/transactions/BudgetOverviewCard.jsx';
+import { CategoryBreakdownCard } from '../components/transactions/CategoryBreakdownCard.jsx';
 import { TransactionInspector } from '../components/transactions/TransactionInspector.jsx';
 import { TransactionItem } from '../components/transactions/TransactionItem.jsx';
 import { TransactionSkeleton } from '../components/transactions/TransactionSkeleton.jsx';
@@ -11,23 +14,45 @@ import { MonthSelector } from '../components/ui/MonthSelector.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useSelectedMonth } from '../context/MonthContext.jsx';
 import { useMonthlyTransactions } from '../hooks/useMonthlyTransactions.js';
+import { ALL_BUDGET_SCOPE } from '../lib/constants.js';
 import { formatRupiah } from '../lib/currency.js';
 
 export function DashboardPage() {
-  const { user } = useAuth();
+  const { user, profile } = useAuth();
   const { selectedMonth, setSelectedMonth } = useSelectedMonth();
   const [selectedTx, setSelectedTx] = useState(null);
+  const [budgetSheetOpen, setBudgetSheetOpen] = useState(false);
+  const [budgetInitialScope, setBudgetInitialScope] = useState(ALL_BUDGET_SCOPE);
 
   const {
     transactions,
     summary,
+    categoryBreakdown,
+    budgets,
+    budgetProgress,
     loading,
     error,
+    editTransaction,
     removeTransaction,
+    saveBudget,
+    removeBudget,
   } = useMonthlyTransactions(user?.id, selectedMonth);
 
-  const greetingName = user?.email ? user.email.split('@')[0] : 'Pengguna';
+  const greetingName =
+    profile?.display_name || (user?.email ? user.email.split('@')[0] : 'Pengguna');
   const recentTransactions = transactions.slice(0, 5);
+
+  function handleOpenBudgetSheet(scope = ALL_BUDGET_SCOPE) {
+    setBudgetInitialScope(scope);
+    setBudgetSheetOpen(true);
+  }
+
+  async function handleUpdateTransaction(payload) {
+    await editTransaction(payload);
+    if (payload.transactionDate?.slice(0, 7) !== selectedMonth) {
+      setSelectedMonth(payload.transactionDate.slice(0, 7));
+    }
+  }
 
   return (
     <AppShell>
@@ -98,6 +123,16 @@ export function DashboardPage() {
         </div>
       )}
 
+      {!loading && (
+        <>
+          <BudgetOverviewCard
+            budgetProgress={budgetProgress}
+            onOpenSheet={handleOpenBudgetSheet}
+          />
+          <CategoryBreakdownCard breakdown={categoryBreakdown} />
+        </>
+      )}
+
       <section aria-label="Transaksi terbaru">
         <div className="section-head">
           <h2>Transaksi Terbaru</h2>
@@ -137,7 +172,17 @@ export function DashboardPage() {
       <TransactionInspector
         transaction={selectedTx}
         onClose={() => setSelectedTx(null)}
+        onUpdate={handleUpdateTransaction}
         onDelete={removeTransaction}
+      />
+
+      <BudgetFormSheet
+        open={budgetSheetOpen}
+        existingBudgets={budgets}
+        initialScope={budgetInitialScope}
+        onClose={() => setBudgetSheetOpen(false)}
+        onSave={saveBudget}
+        onDelete={removeBudget}
       />
     </AppShell>
   );
