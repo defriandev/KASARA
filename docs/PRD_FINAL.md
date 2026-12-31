@@ -111,16 +111,22 @@ Menampilkan informasi untuk **bulan terpilih** (default: bulan berjalan zona wak
 
 ---
 
-## 4. Fitur Out of Scope V1 (Dilarang Ditambahkan Tanpa Persetujuan)
+## 4. Fitur Out of Scope Awal V1 & Penambahan V1.1 yang Disetujui Pengguna
 
+### Tetap Out of Scope
 - Aplikasi native Android / native iOS.
-- Edit transaksi yang sudah tersimpan.
-- Grafik analitik lanjutan (pie chart, line chart multi-bulan).
-- Analisis atau budgeting per kategori.
-- Ekspor laporan (CSV/PDF/Excel).
+- Grafik analitik rumit multi-bulan / library chart berat.
 - Offline transaction storage / sync queue.
 - Multi-currency.
 - Integrasi rekening bank atau dompet digital / payment gateway.
+
+### Fitur V1.1 Pra-Rilis Publik (Disetujui Pengguna)
+1. **Edit Transaksi:** Pengguna dapat mengubah nominal, keterangan, kategori (pengeluaran), dan tanggal transaksi yang sudah tersimpan (`RLS FOR UPDATE` dengan `USING` & `WITH CHECK` serta pembatasan kolom).
+2. **Ringkasan Pengeluaran per Kategori:** Breakdown total & persentase per kategori pada bulan terpilih.
+3. **Cari & Filter Riwayat:** Pencarian teks keterangan/kategori, filter tipe transaksi (`Semua`/`Pemasukan`/`Pengeluaran`), dan filter kategori.
+4. **Target / Batas Budget Bulanan:** Batas total bulanan (`ALL`) dan opsional per kategori pada tabel `budgets` terisolasi RLS.
+5. **Ekspor Laporan CSV:** Unduhan file `.csv` UTF-8 BOM kompatibel Excel/Sheets/Numbers dengan proteksi *CSV formula injection*.
+6. **Profil & Keamanan Akun:** Pengaturan nama panggilan (`profiles.display_name`) serta PIN keamanan 6 digit (di-hash bcrypt di skema terisolasi `private`, butuh konfirmasi password saat pembuatan/reset PIN, batas 5 percobaan salah / 15 menit lockout) sebelum mengubah password di menu Pengaturan.
 
 ---
 

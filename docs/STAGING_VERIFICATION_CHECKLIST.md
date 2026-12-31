@@ -11,6 +11,7 @@ Jalankan secara berurutan agar RPC dan tabel tersedia sebelum Edge Function mene
 1. **Migrasi Database 001** — Jalankan [001_initial_schema.sql](../supabase/migrations/001_initial_schema.sql) di Supabase SQL Editor (`profiles`, `incomes`, `expenses`, `receipt_scan_logs`, index, trigger, RLS).
 2. **Migrasi Database 002** — Jalankan [002_monthly_summary_rpc.sql](../supabase/migrations/002_monthly_summary_rpc.sql) (`get_monthly_summary`).
 3. **Migrasi Database 003** — Jalankan [003_claim_receipt_scan_rpc.sql](../supabase/migrations/003_claim_receipt_scan_rpc.sql) (`claim_receipt_scan` dengan advisory lock per user, limit 10 aktif & 20 percobaan total/hari, khusus `service_role`).
+4. **Migrasi Database 004** — Jalankan [004_v1_1_features.sql](../supabase/migrations/004_v1_1_features.sql) (edit transaksi `UPDATE` RLS, `budgets`, `profiles.display_name`, dan PIN keamanan `private.user_security_pins` + RPC).
 4. **Konfigurasi Secrets & Deploy Edge Function `scan-receipt`**:
    ```powershell
    npx supabase secrets set ANTHROPIC_API_KEY=sk-ant-...
@@ -41,6 +42,8 @@ Jalankan secara berurutan agar RPC dan tabel tersedia sebelum Edge Function mene
   - `GET /rest/v1/incomes` -> hanya mengembalikan baris milik Akun B (`[]` jika kosong).
   - `DELETE /rest/v1/expenses?id=eq.<ID_AKUN_A>` -> `0` baris terhapus, data Akun A tetap ada.
 - [ ] Uji panggilan RPC `POST /rest/v1/rpc/claim_receipt_scan` menggunakan JWT `authenticated` -> **wajib ditolak** (`permission denied`) karena hanya `service_role` yang berhak mengeksekusi.
+- [ ] Uji isolasi `UPDATE` & `budgets` antar akun (Akun B gagal mengubah transaksi atau budget milik Akun A), serta uji brute-force PIN keamanan (`5x` salah -> terkunci 15 menit) dan pembuatan PIN tanpa re-autentikasi password wajib ditolak server.
+- [ ] Uji ekspor CSV (`kasara-YYYY-MM.csv`) terbuka rapi di Excel/iOS Files dan nilai awalan `=`, `+`, `-`, `@` aman ternetralisasi.
 - [ ] Jalankan [verify_schema_and_rls.sql](../supabase/tests/verify_schema_and_rls.sql) di SQL Editor dan pastikan hasil User B selalu `0`.
 
 ### B. Uji 40 Request Scan Paralel (Concurrency & Quota Lock)
