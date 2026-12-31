@@ -1,8 +1,10 @@
 import { useState } from 'react';
 import { ConfirmDialog } from '../ui/ConfirmDialog.jsx';
 import { TransactionDetailModal } from './TransactionDetailModal.jsx';
+import { TransactionEditSheet } from './TransactionEditSheet.jsx';
 
-export function TransactionInspector({ transaction, onClose, onDelete }) {
+export function TransactionInspector({ transaction, onClose, onUpdate, onDelete }) {
+  const [editingTx, setEditingTx] = useState(null);
   const [pendingDelete, setPendingDelete] = useState(null);
   const [deleting, setDeleting] = useState(false);
   const [error, setError] = useState('');
@@ -25,11 +27,22 @@ export function TransactionInspector({ transaction, onClose, onDelete }) {
   return (
     <>
       <TransactionDetailModal
-        transaction={pendingDelete ? null : transaction}
+        transaction={pendingDelete || editingTx ? null : transaction}
         onClose={onClose}
+        onRequestEdit={(tx) => setEditingTx(tx)}
         onRequestDelete={(tx) => {
           setError('');
           setPendingDelete(tx);
+        }}
+      />
+
+      <TransactionEditSheet
+        transaction={editingTx}
+        onClose={() => setEditingTx(null)}
+        onSave={async (payload) => {
+          await onUpdate(payload);
+          setEditingTx(null);
+          onClose();
         }}
       />
 

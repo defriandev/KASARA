@@ -1,9 +1,14 @@
-import { Trash2 } from 'lucide-react';
+import { Pencil, Trash2 } from 'lucide-react';
 import { formatRupiah } from '../../lib/currency.js';
 import { formatDisplayDate } from '../../lib/date.js';
 import { BottomSheet } from '../ui/BottomSheet.jsx';
 
-export function TransactionDetailModal({ transaction, onClose, onRequestDelete }) {
+export function TransactionDetailModal({
+  transaction,
+  onClose,
+  onRequestEdit,
+  onRequestDelete,
+}) {
   const isIncome = transaction?.type === 'income';
 
   return (
@@ -50,10 +55,11 @@ export function TransactionDetailModal({ transaction, onClose, onRequestDelete }
           <div className="action-grid">
             <button
               type="button"
-              className="btn btn--soft t-press t-focus-ring"
-              onClick={onClose}
+              className="btn btn--secondary t-press t-focus-ring"
+              onClick={() => onRequestEdit?.(transaction)}
             >
-              Tutup
+              <Pencil size={16} strokeWidth={2} aria-hidden="true" />
+              <span>Edit</span>
             </button>
             <button
               type="button"
@@ -64,6 +70,13 @@ export function TransactionDetailModal({ transaction, onClose, onRequestDelete }
               <span>Hapus</span>
             </button>
           </div>
+          <button
+            type="button"
+            className="btn btn--soft btn--full t-press t-focus-ring"
+            onClick={onClose}
+          >
+            Tutup
+          </button>
         </>
       )}
     </BottomSheet>

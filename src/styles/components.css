@@ -708,6 +708,8 @@
   z-index: 1;
   width: 100%;
   max-width: var(--app-max-width);
+  max-height: 90dvh;
+  overflow-y: auto;
   background-color: var(--color-surface);
   border-radius: 20px;
   padding: 14px 18px 18px;
@@ -849,4 +851,130 @@
   border-radius: 12px;
   border: 1px solid var(--color-border);
   background-color: #F2F5F9;
+}
+
+/* Light-surface meters (category breakdown & monthly budgets) */
+.meter-track {
+  position: relative;
+  height: var(--progress-h);
+  border-radius: var(--radius-pill);
+  background-color: #E9EEF5;
+  overflow: hidden;
+}
+
+.meter-fill {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background-color: var(--color-secondary);
+  transform-origin: left center;
+  scale: var(--value, 0) 1;
+  transition:
+    scale var(--progress-dur) var(--progress-ease),
+    background-color var(--duration-fast) var(--ease-out);
+}
+
+.meter-fill.is-success {
+  background-color: var(--color-success);
+}
+
+.meter-fill.is-warning {
+  background-color: var(--color-warning);
+}
+
+.meter-fill.is-danger {
+  background-color: var(--color-danger);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .meter-fill {
+    transition: none;
+  }
+}
+
+.breakdown-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.breakdown-row {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.breakdown-row__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 13px;
+}
+
+.breakdown-row__title {
+  font-weight: var(--fw-semibold);
+  color: var(--color-text-primary);
+}
+
+.breakdown-row__meta {
+  font-size: 12px;
+  color: var(--color-text-muted);
+}
+
+.status-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: var(--radius-pill);
+  font-size: 11px;
+  font-weight: var(--fw-semibold);
+}
+
+.status-pill.is-success {
+  background-color: var(--color-success-soft);
+  color: #0E6A42;
+}
+
+.status-pill.is-warning {
+  background-color: var(--color-warning-soft);
+  color: #8A4F11;
+}
+
+.status-pill.is-danger {
+  background-color: var(--color-danger-soft);
+  color: #9A2B2B;
+}
+
+.segmented-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  background-color: #EEF2F7;
+  padding: 4px;
+  border-radius: 12px;
+}
+
+.seg-btn {
+  min-height: 38px;
+  padding: 6px 8px;
+  border: none;
+  border-radius: 9px;
+  background: transparent;
+  font-size: 13px;
+  font-weight: var(--fw-medium);
+  color: var(--color-text-muted);
+}
+
+.seg-btn.is-active {
+  background-color: var(--color-surface);
+  color: var(--color-primary);
+  font-weight: var(--fw-semibold);
+  box-shadow: 0 1px 2px rgba(20, 45, 78, 0.08);
+}
+
+.pin-input {
+  letter-spacing: 0.35em;
+  text-align: center;
+  font-weight: var(--fw-bold);
 }

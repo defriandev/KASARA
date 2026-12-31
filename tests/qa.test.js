@@ -7,7 +7,7 @@ import { calculateMonthlySummary } from '../src/lib/finance.js';
 
 const rootDir = process.cwd();
 
-test('QA V1 scope: exact 7 expense categories, password recovery routes present, and no Edit transaction', () => {
+test('QA V1.1 scope: exact 7 expense categories, password recovery, edit, and RLS UPDATE checks', () => {
   assert.deepEqual(EXPENSE_CATEGORIES, [
     'Makanan',
     'Transportasi',
@@ -24,11 +24,17 @@ test('QA V1 scope: exact 7 expense categories, password recovery routes present,
     path.join(rootDir, 'src/components/transactions/TransactionDetailModal.jsx'),
     'utf8'
   );
+  const sql004 = fs.readFileSync(
+    path.join(rootDir, 'supabase/migrations/004_v1_1_features.sql'),
+    'utf8'
+  );
 
   assert.match(appSource, /\/forgot-password/);
   assert.match(appSource, /\/reset-password/);
   assert.match(loginSource, /Lupa password\?/);
-  assert.equal(/>Edit</i.test(detailSource), false);
+  assert.match(detailSource, />Edit</);
+  assert.match(sql004, /FOR UPDATE[\s\S]*USING[\s\S]*WITH CHECK/i);
+  assert.equal(/\bREVOKE\b[^;]*\bTO\b/i.test(sql004), false);
 });
 
 test('QA calculation parity: 10 financial scenarios match manual sums without float drift', () => {

@@ -84,16 +84,32 @@ check('No offline transaction localStorage persistence in src/ (out of scope V1)
   }
 });
 
-check('Database schema enables RLS on all tables and omits UPDATE on V1 transactions', () => {
-  const sql = fs.readFileSync(
+check('Database schema enables RLS on all tables and locks UPDATE + PIN privacy cleanly', () => {
+  const sql001 = fs.readFileSync(
     path.join(rootDir, 'supabase/migrations/001_initial_schema.sql'),
     'utf8'
   );
   for (const table of ['profiles', 'incomes', 'expenses', 'receipt_scan_logs']) {
-    assert.match(sql, new RegExp(`ALTER TABLE public\\.${table} ENABLE ROW LEVEL SECURITY`, 'i'));
+    assert.match(sql001, new RegExp(`ALTER TABLE public\\.${table} ENABLE ROW LEVEL SECURITY`, 'i'));
   }
-  assert.equal(/GRANT[^\n;]*UPDATE[^\n;]*ON public\.(incomes|expenses)/i.test(sql), false);
-  assert.equal(/FOR UPDATE/i.test(sql), false);
+
+  const sql004 = fs.readFileSync(
+    path.join(rootDir, 'supabase/migrations/004_v1_1_features.sql'),
+    'utf8'
+  );
+  assert.match(sql004, /ALTER TABLE public\.budgets ENABLE ROW LEVEL SECURITY/i);
+  assert.match(sql004, /REVOKE ALL ON TABLE private\.user_security_pins FROM PUBLIC, anon, authenticated/i);
+  for (const policy of [
+    'profiles_update_own',
+    'incomes_update_own',
+    'expenses_update_own',
+    'budgets_update_own',
+  ]) {
+    assert.match(
+      sql004,
+      new RegExp(`CREATE POLICY "${policy}"[\\s\\S]*?FOR UPDATE[\\s\\S]*?USING[\\s\\S]*?WITH CHECK`, 'i')
+    );
+  }
 });
 
 check('PRD design tokens & mobile responsiveness rules are preserved', () => {

@@ -1,7 +1,9 @@
 import {
   EXPENSE_CATEGORIES,
   MAX_DESCRIPTION_LENGTH,
+  MAX_DISPLAY_NAME_LENGTH,
   MIN_PASSWORD_LENGTH,
+  SECURITY_PIN_LENGTH,
 } from './constants.js';
 import { parseRupiahInput } from './currency.js';
 import { isValidCalendarDate } from './date.js';
@@ -76,4 +78,36 @@ export function validateTransactionInput({
       ...(requireCategory ? { category } : {}),
     },
   };
+}
+
+export function validateDisplayName(displayName) {
+  const clean = String(displayName ?? '').trim();
+  if (!clean) {
+    return { error: '', value: null };
+  }
+  if (clean.length > MAX_DISPLAY_NAME_LENGTH) {
+    return {
+      error: `Nama panggilan maksimal ${MAX_DISPLAY_NAME_LENGTH} karakter.`,
+    };
+  }
+  return { error: '', value: clean };
+}
+
+export function validateBudgetLimit(amountRaw) {
+  const parsedAmount = parseRupiahInput(amountRaw);
+  if (!parsedAmount) {
+    return { error: 'Batas budget harus berupa angka bulat Rupiah lebih dari 0.' };
+  }
+  return { error: '', value: parsedAmount };
+}
+
+export function validateSecurityPin({ pin, confirmPin, requireConfirm = false }) {
+  const cleanPin = String(pin ?? '').trim();
+  if (!new RegExp(`^\\d{${SECURITY_PIN_LENGTH}}$`).test(cleanPin)) {
+    return `PIN keamanan harus tepat ${SECURITY_PIN_LENGTH} digit angka.`;
+  }
+  if (requireConfirm && cleanPin !== String(confirmPin ?? '').trim()) {
+    return 'Konfirmasi PIN keamanan tidak cocok.';
+  }
+  return '';
 }
