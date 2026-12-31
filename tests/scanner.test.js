@@ -234,7 +234,7 @@ test('receiptScanner.js: fetches daily quota and handles Edge Function responses
       async invoke(fnName, opts) {
         assert.equal(fnName, 'scan-receipt');
         assert.ok(opts.body instanceof FormData);
-        assert.equal(opts.timeout, 55000);
+        assert.equal(opts.timeout, 100000);
         return {
           data: {
             extracted: {

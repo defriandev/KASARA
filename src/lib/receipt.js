@@ -8,8 +8,8 @@ import { formatRupiahDigitsInput, parseRupiahInput } from './currency.js';
 import { getJakartaToday, isValidCalendarDate } from './date.js';
 
 export const MAX_RAW_RECEIPT_SIZE_BYTES = 15 * 1024 * 1024;
-const TARGET_COMPRESS_THRESHOLD_BYTES = 1.2 * 1024 * 1024;
-const MAX_IMAGE_DIMENSION = 1600;
+const TARGET_COMPRESS_THRESHOLD_BYTES = 450 * 1024;
+const MAX_IMAGE_DIMENSION = 1400;
 
 export function validateReceiptFile(file) {
   if (!file) {

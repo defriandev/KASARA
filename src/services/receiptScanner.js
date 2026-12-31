@@ -4,7 +4,7 @@ import { normalizeExtractedReceipt, prepareReceiptUpload } from '../lib/receipt.
 import { supabase } from '../lib/supabase.js';
 
 export const DEFAULT_SCAN_DAILY_LIMIT = 10;
-const SCAN_REQUEST_TIMEOUT_MS = 55_000;
+const SCAN_REQUEST_TIMEOUT_MS = 100_000;
 
 export function getJakartaDayStartIso(now = new Date()) {
   const today = getJakartaToday(now);

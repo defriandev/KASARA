@@ -18,8 +18,8 @@ const DEFAULT_DAILY_TOTAL_LIMIT = 20;
 const DEFAULT_MAX_BYTES = 5 * 1024 * 1024;
 const DEFAULT_ANTHROPIC_MODEL = 'claude-sonnet-5-6';
 const DEFAULT_ANTHROPIC_VERSION = '2026-10-21';
-const DEFAULT_GEMINI_MODEL = 'gemini-3.8-flash';
-const UPSTREAM_AI_TIMEOUT_MS = 45_000;
+const DEFAULT_GEMINI_MODEL = 'gemini-3.5-flash-lite';
+const UPSTREAM_AI_TIMEOUT_MS = 90_000;
 const DENO_CLIENT_OPTIONS = {
   auth: {
     persistSession: false,
@@ -196,8 +196,8 @@ async function callGeminiScanner(params: {
           role: 'user',
           parts: [
             {
-              inline_data: {
-                mime_type: params.detectedMime,
+              inlineData: {
+                mimeType: params.detectedMime,
                 data: params.base64Image,
               },
             },
@@ -211,7 +211,9 @@ async function callGeminiScanner(params: {
         maxOutputTokens: 4096,
         responseMimeType: 'application/json',
         thinkingConfig: {
-          thinkingLevel: 'LOW',
+          thinkingLevel: params.model.toLowerCase().includes('flash-lite')
+            ? 'MINIMAL'
+            : 'LOW',
         },
         responseSchema: {
           type: 'OBJECT',

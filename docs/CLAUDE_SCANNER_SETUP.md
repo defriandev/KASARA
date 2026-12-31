@@ -15,7 +15,7 @@ Dokumen ini menjelaskan cara mengaktifkan Supabase Edge Function `scan-receipt` 
 Edge Function `scan-receipt` mendukung dua provider AI:
 - **Opsi A — Google Gemini API (`GEMINI_API_KEY`)**
   - Ambil API key dari **Google AI Studio** (`https://aistudio.google.com` → **Get API key**), biasanya diawali `AQ.` atau `AIza`. *(Catatan: langganan chat konsumen Google AI Pro / Gemini di `gemini.google.com` terpisah dari API key developer, meski di AI Studio tersedia Free Tier atau klaim kredit developer jika memenuhi syarat).*
-  - Default model: `gemini-3.8-flash` (dapat diubah lewat `GEMINI_MODEL`).
+  - Default model: `gemini-3.5-flash-lite` (latensi rendah untuk ekstraksi cepat, dapat diubah lewat `GEMINI_MODEL`).
   - **Catatan Privasi Free Tier:** Pada Google AI Studio **Free Tier**, Google dapat menggunakan data gambar/prompt untuk peningkatan produk mereka. Gunakan Paid Tier AI Studio atau Claude API jika membutuhkan jaminan data tidak dipakai untuk training.
 - **Opsi B — Anthropic Claude API (`ANTHROPIC_API_KEY`)**
   - Ambil API key dari **Anthropic Console** (`https://console.anthropic.com`). Default model: `claude-sonnet-5-6` (`ANTHROPIC_MODEL`).
@@ -35,7 +35,7 @@ npx supabase link --project-ref <PROJECT_REF_ANDA>
 # 2A. Jika memakai Gemini API (Google AI Studio)
 npx supabase secrets set GEMINI_API_KEY=AQ_atau_AIza_KEY_ANDA
 npx supabase secrets set AI_PROVIDER=gemini
-# Opsional: npx supabase secrets set GEMINI_MODEL=gemini-3.8-flash
+# Opsional: npx supabase secrets set GEMINI_MODEL=gemini-3.5-flash-lite
 
 # 2B. Atau jika memakai Claude API (Anthropic Console)
 # npx supabase secrets set ANTHROPIC_API_KEY=sk-ant-...
