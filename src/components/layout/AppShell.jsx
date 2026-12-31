@@ -1,9 +1,11 @@
 import { Info, WifiOff } from 'lucide-react';
+import { useLocation } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { useOnlineStatus } from '../../hooks/useOnlineStatus.js';
 import { BottomNav } from './BottomNav.jsx';
 
 export function AppShell({ children, showNav = true }) {
+  const { pathname } = useLocation();
   const { showPreviewBanner } = useAuth();
   const isOnline = useOnlineStatus();
 
@@ -29,7 +31,13 @@ export function AppShell({ children, showNav = true }) {
             </span>
           </div>
         )}
-        {children}
+        <div
+          key={pathname}
+          className="app-page-enter"
+          style={{ display: 'flex', flexDirection: 'column', gap: 16 }}
+        >
+          {children}
+        </div>
       </main>
       {showNav && <BottomNav />}
     </div>

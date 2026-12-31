@@ -1,7 +1,8 @@
 import { useRef, useState } from 'react';
-import { ArrowLeft, CheckCircle2, Info } from 'lucide-react';
+import { ArrowLeft, Info } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { BrandMark } from '../components/ui/BrandMark.jsx';
+import { SuccessCheck } from '../components/ui/SuccessCheck.jsx';
 import { Spinner } from '../components/ui/Spinner.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
 import { triggerErrorShake } from '../lib/motion.js';
@@ -88,7 +89,7 @@ export function ForgotPasswordPage() {
 
           {successMsg && (
             <div className="alert alert--success" role="status" style={{ marginBottom: 14 }}>
-              <CheckCircle2 size={16} strokeWidth={2} style={{ flexShrink: 0, marginTop: 2 }} aria-hidden="true" />
+              <SuccessCheck size={18} color="var(--color-success)" />
               <span>{successMsg}</span>
             </div>
           )}

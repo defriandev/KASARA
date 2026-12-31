@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
 import {
-  CheckCircle2,
   Download,
   Eye,
   EyeOff,
@@ -12,7 +11,9 @@ import {
 } from 'lucide-react';
 import { AppShell } from '../components/layout/AppShell.jsx';
 import { ConfirmDialog } from '../components/ui/ConfirmDialog.jsx';
+import { IconSwap } from '../components/ui/IconSwap.jsx';
 import { Spinner } from '../components/ui/Spinner.jsx';
+import { SuccessCheck } from '../components/ui/SuccessCheck.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
 import { MAX_DISPLAY_NAME_LENGTH, SECURITY_PIN_LENGTH } from '../lib/constants.js';
 import { triggerErrorShake } from '../lib/motion.js';
@@ -263,7 +264,10 @@ export function SettingsPage() {
               className={`alert alert--${nameFeedback.type === 'success' ? 'success' : 'danger'}`}
               role={nameFeedback.type === 'success' ? 'status' : 'alert'}
             >
-              {nameFeedback.text}
+              {nameFeedback.type === 'success' && (
+                <SuccessCheck size={18} color="var(--color-success)" />
+              )}
+              <span>{nameFeedback.text}</span>
             </div>
           )}
 
@@ -311,7 +315,10 @@ export function SettingsPage() {
             className={`alert alert--${securityFeedback.type === 'success' ? 'success' : 'danger'}`}
             role={securityFeedback.type === 'success' ? 'status' : 'alert'}
           >
-            {securityFeedback.text}
+            {securityFeedback.type === 'success' && (
+              <SuccessCheck size={18} color="var(--color-success)" />
+            )}
+            <span>{securityFeedback.text}</span>
           </div>
         )}
 
@@ -449,7 +456,11 @@ export function SettingsPage() {
                   aria-label={showNewPassword ? 'Sembunyikan password' : 'Tampilkan password'}
                   onClick={() => setShowNewPassword((prev) => !prev)}
                 >
-                  {showNewPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+                  <IconSwap
+                    active={showNewPassword}
+                    iconA={<Eye size={18} />}
+                    iconB={<EyeOff size={18} />}
+                  />
                 </button>
               </div>
             </div>
@@ -506,7 +517,7 @@ export function SettingsPage() {
 
         {standalone ? (
           <div className="alert alert--success" role="status">
-            <CheckCircle2 size={16} strokeWidth={2} style={{ flexShrink: 0, marginTop: 2 }} aria-hidden="true" />
+            <SuccessCheck size={18} color="var(--color-success)" />
             <span>KASARA sedang berjalan dalam mode aplikasi (Standalone).</span>
           </div>
         ) : (

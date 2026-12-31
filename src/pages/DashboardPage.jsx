@@ -11,6 +11,7 @@ import { TransactionItem } from '../components/transactions/TransactionItem.jsx'
 import { TransactionSkeleton } from '../components/transactions/TransactionSkeleton.jsx';
 import { BrandMark } from '../components/ui/BrandMark.jsx';
 import { MonthSelector } from '../components/ui/MonthSelector.jsx';
+import { SubtleNumber } from '../components/ui/SubtleNumber.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useSelectedMonth } from '../context/MonthContext.jsx';
 import { useMonthlyTransactions } from '../hooks/useMonthlyTransactions.js';
@@ -86,7 +87,7 @@ export function DashboardPage() {
             <span>Total Pemasukan</span>
           </div>
           <div className="summary-card__value tabular">
-            {formatRupiah(summary.totalIncome)}
+            <SubtleNumber value={summary.totalIncome} formatter={formatRupiah} />
           </div>
         </div>
 
@@ -101,7 +102,7 @@ export function DashboardPage() {
             <span>Total Pengeluaran</span>
           </div>
           <div className="summary-card__value tabular">
-            {formatRupiah(summary.totalExpense)}
+            <SubtleNumber value={summary.totalExpense} formatter={formatRupiah} />
           </div>
         </div>
       </section>

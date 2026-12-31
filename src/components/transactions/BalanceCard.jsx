@@ -1,4 +1,5 @@
 import { formatRupiah } from '../../lib/currency.js';
+import { SubtleNumber } from '../ui/SubtleNumber.jsx';
 
 export function BalanceCard({ summary }) {
   const {
@@ -30,7 +31,7 @@ export function BalanceCard({ summary }) {
           <div
             className={`balance-card__amount tabular${isNegative ? ' is-negative' : ''}`}
           >
-            {formatRupiah(remainingBalance)}
+            <SubtleNumber value={remainingBalance} formatter={formatRupiah} />
           </div>
         </div>
         <span

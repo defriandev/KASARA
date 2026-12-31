@@ -132,6 +132,17 @@ check('PRD design tokens & mobile responsiveness rules are preserved', () => {
   const componentsCss = fs.readFileSync(path.join(rootDir, 'src/styles/components.css'), 'utf8');
   assert.match(componentsCss, /prefers-reduced-motion:\s*reduce/);
   assert.match(componentsCss, /font-size:\s*16px/);
+  for (const selector of [
+    '.app-page-enter',
+    '.t-tabs',
+    '.t-tabs-pill',
+    '.t-icon-swap',
+    '.t-success-check',
+    '.t-shimmer',
+    '.t-subtle-number',
+  ]) {
+    assert.ok(componentsCss.includes(selector), `Missing motion selector ${selector}`);
+  }
 });
 
 check('Hosting configs (vercel.json, _redirects, _headers) are valid', () => {
