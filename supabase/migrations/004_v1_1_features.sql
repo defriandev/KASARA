@@ -144,6 +144,7 @@ CREATE TABLE IF NOT EXISTS private.user_security_pins (
 );
 
 REVOKE ALL ON TABLE private.user_security_pins FROM PUBLIC, anon, authenticated;
+ALTER TABLE private.user_security_pins ENABLE ROW LEVEL SECURITY;
 
 CREATE OR REPLACE FUNCTION public.get_security_pin_status()
 RETURNS TABLE (
@@ -308,5 +309,5 @@ GRANT EXECUTE ON FUNCTION public.get_security_pin_status() TO authenticated;
 REVOKE ALL ON FUNCTION public.set_security_pin(TEXT) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.set_security_pin(TEXT) TO authenticated;
 
-REVOKE ALL ON FUNCTION public.verify_security_pin(TEXT) TO PUBLIC, anon;
+REVOKE ALL ON FUNCTION public.verify_security_pin(TEXT) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.verify_security_pin(TEXT) TO authenticated;

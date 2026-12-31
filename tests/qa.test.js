@@ -34,6 +34,7 @@ test('QA V1.1 scope: exact 7 expense categories, password recovery, edit, and RL
   assert.match(loginSource, /Lupa password\?/);
   assert.match(detailSource, />Edit</);
   assert.match(sql004, /FOR UPDATE[\s\S]*USING[\s\S]*WITH CHECK/i);
+  assert.equal(/\bREVOKE\b[^;]*\bTO\b/i.test(sql004), false);
 });
 
 test('QA calculation parity: 10 financial scenarios match manual sums without float drift', () => {
