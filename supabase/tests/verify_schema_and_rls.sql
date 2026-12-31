@@ -49,4 +49,17 @@ SELECT * FROM public.get_monthly_summary(2026, 12);
 -- Expected: 0 rows deleted when User B tries to delete User A's records
 DELETE FROM public.expenses WHERE description = 'Makan Siang';
 
+-- 4. Verify V1.1 UPDATE isolation & budgets isolation
+UPDATE public.expenses SET amount = 1 WHERE description = 'Makan Siang';
+SELECT COUNT(*) AS user_b_visible_budgets FROM public.budgets;
+
+-- 5. Verify User A can update own record and own budget
+SELECT set_config('request.jwt.claim.sub', '11111111-1111-1111-1111-111111111111', true);
+UPDATE public.profiles SET display_name = 'Pengguna A' WHERE id = '11111111-1111-1111-1111-111111111111';
+INSERT INTO public.budgets (user_id, year_month, category, limit_amount)
+VALUES ('11111111-1111-1111-1111-111111111111', '2026-12', 'ALL', 3000000);
+
+SELECT set_config('request.jwt.claim.sub', '22222222-2222-2222-2222-222222222222', true);
+UPDATE public.budgets SET limit_amount = 9999999;
+
 ROLLBACK;
