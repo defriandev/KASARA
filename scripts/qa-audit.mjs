@@ -140,6 +140,10 @@ check('PRD design tokens & mobile responsiveness rules are preserved', () => {
     '.t-success-check',
     '.t-shimmer',
     '.t-subtle-number',
+    '.filter-grid',
+    'minmax(0, 1fr)',
+    'input[type="date"].field__input',
+    'select.field__input',
   ]) {
     assert.ok(componentsCss.includes(selector), `Missing motion selector ${selector}`);
   }
