@@ -150,7 +150,7 @@ export function HistoryPage() {
           }}
         />
 
-        <div className="action-grid">
+        <div className="filter-grid">
           <div className="field">
             <label className="field__label" htmlFor="history-date-filter">
               Tanggal
